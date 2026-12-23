@@ -233,23 +233,24 @@
             <div class="photo-preview-container">
                 <img id="photo-preview" src="" alt="Photobooth Collage" class="photo-preview">
                 <img id="gif-preview" src="" alt="Photobooth Animated GIF" class="photo-preview hidden">
+                <video id="gif-video-preview" autoplay loop muted playsinline controls class="photo-preview hidden"></video>
             </div>
 
             <div class="alert alert-info py-2 px-3 mb-4 text-start small border-secondary bg-dark text-white-50 d-flex gap-2">
                 <i data-lucide="info" class="text-warning flex-shrink-0" style="width: 18px; height: 18px;"></i>
                 <div>
-                    <strong>Mobile device?</strong> If the download button doesn't start instantly, press and hold the image or GIF to save it to your gallery.
+                    <strong>iPhone / Mobile tip:</strong> Tap the download button to open or save, or press &amp; hold the photo above &rarr; <em>Save to Photos</em>.
                 </div>
             </div>
 
             <div class="d-grid gap-3">
-                <button id="btn-download" class="btn btn-premium py-3 d-flex align-items-center justify-content-center gap-2">
+                <a id="btn-download" href="#" target="_blank" rel="noopener" download="kadasnap-photo.jpg" class="btn btn-premium py-3 d-flex align-items-center justify-content-center gap-2 text-decoration-none">
                     <i data-lucide="download" style="width: 22px; height: 22px;"></i> Download Photo
-                </button>
+                </a>
 
-                <button id="btn-download-gif" class="btn btn-outline-warning py-3 fw-bold rounded-4 d-flex align-items-center justify-content-center gap-2 hidden">
+                <a id="btn-download-gif" href="#" target="_blank" rel="noopener" download="kadasnap-animation.gif" class="btn btn-outline-warning py-3 fw-bold rounded-4 d-flex align-items-center justify-content-center gap-2 text-decoration-none hidden">
                     <i data-lucide="film" style="width: 22px; height: 22px;"></i> Download Animated GIF
-                </button>
+                </a>
 
                 <button id="btn-back" class="btn btn-outline-light py-2 fs-6">
                     <i data-lucide="arrow-left" class="me-1"></i> Retrieve Another Photo
@@ -290,6 +291,7 @@
         
         const photoPreview = document.getElementById('photo-preview');
         const gifPreview = document.getElementById('gif-preview');
+        const gifVideoPreview = document.getElementById('gif-video-preview');
         const mediaTabs = document.getElementById('media-tabs');
         const tabPhoto = document.getElementById('tab-photo');
         const tabGif = document.getElementById('tab-gif');
@@ -299,6 +301,11 @@
 
         let activeImageUrl = null;
         let activeGifUrl = null;
+        let activeGifIsVideo = false;
+
+        function isVideoMediaUrl(url) {
+            return !!url && /\.(mp4|webm|mov)(\?|$)/i.test(url);
+        }
 
         function setActiveMediaTab(mode) {
             const isGif = mode === 'gif' && !!activeGifUrl;
@@ -307,7 +314,18 @@
             tabPhoto.setAttribute('aria-selected', String(!isGif));
             tabGif.setAttribute('aria-selected', String(isGif));
             photoPreview.classList.toggle('hidden', isGif);
-            gifPreview.classList.toggle('hidden', !isGif);
+
+            if (isGif) {
+                gifPreview.classList.toggle('hidden', activeGifIsVideo);
+                gifVideoPreview.classList.toggle('hidden', !activeGifIsVideo);
+                if (activeGifIsVideo) {
+                    gifVideoPreview.play().catch(() => {});
+                }
+            } else {
+                gifPreview.classList.add('hidden');
+                gifVideoPreview.classList.add('hidden');
+                gifVideoPreview.pause();
+            }
         }
 
         tabPhoto.onclick = () => setActiveMediaTab('photo');
@@ -352,14 +370,30 @@
                     const data = docSnap.data();
                     activeImageUrl = data.imageUrl;
                     activeGifUrl = data.gifUrl || null;
+                    activeGifIsVideo = isVideoMediaUrl(activeGifUrl);
 
-                    // Configure GIF tab & button if available
+                    const cleanCode = codeInput.value.trim() || 'photo';
+                    btnDownload.href = activeImageUrl || '#';
+                    btnDownload.setAttribute('download', `kadasnap-${cleanCode}.jpg`);
+
+                    // Configure GIF / Animated Video tab & button if available
                     if (activeGifUrl) {
-                        gifPreview.src = activeGifUrl;
+                        if (activeGifIsVideo) {
+                            gifPreview.removeAttribute('src');
+                            gifVideoPreview.src = activeGifUrl;
+                            gifVideoPreview.load();
+                        } else {
+                            gifVideoPreview.removeAttribute('src');
+                            gifPreview.src = activeGifUrl;
+                        }
+                        const ext = activeGifIsVideo ? 'mp4' : 'gif';
+                        btnDownloadGif.href = activeGifUrl;
+                        btnDownloadGif.setAttribute('download', `kadasnap-${cleanCode}.${ext}`);
                         mediaTabs.classList.remove('hidden');
                         btnDownloadGif.classList.remove('hidden');
                     } else {
                         gifPreview.removeAttribute('src');
+                        gifVideoPreview.removeAttribute('src');
                         mediaTabs.classList.add('hidden');
                         btnDownloadGif.classList.add('hidden');
                     }
@@ -390,62 +424,17 @@
             }
         }
 
-        // Helper to download a remote media URL with fallback
-        async function downloadMediaFile(url, filename, buttonEl, defaultHtml) {
-            if (!url) return;
-            buttonEl.disabled = true;
-            buttonEl.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status"></span> Downloading...`;
-
-            try {
-                const res = await fetch(url);
-                if (!res.ok) throw new Error("CORS or network issue");
-                const blob = await res.blob();
-                const blobUrl = URL.createObjectURL(blob);
-
-                const link = document.createElement('a');
-                link.href = blobUrl;
-                link.download = filename;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-
-                URL.revokeObjectURL(blobUrl);
-            } catch (err) {
-                console.warn("Direct blob download failed, falling back to opening direct link:", err);
-                window.open(url, '_blank');
-            } finally {
-                buttonEl.disabled = false;
-                buttonEl.innerHTML = defaultHtml;
-                lucide.createIcons();
-            }
-        }
-
-        // Download photo action
-        btnDownload.onclick = () => {
-            downloadMediaFile(
-                activeImageUrl,
-                `kadasnap-${codeInput.value.trim() || 'photo'}.jpg`,
-                btnDownload,
-                `<i data-lucide="download" style="width: 22px; height: 22px;"></i> Download Photo`
-            );
-        };
-
-        // Download GIF action
-        btnDownloadGif.onclick = () => {
-            downloadMediaFile(
-                activeGifUrl,
-                `kadasnap-${codeInput.value.trim() || 'animation'}.gif`,
-                btnDownloadGif,
-                `<i data-lucide="film" style="width: 22px; height: 22px;"></i> Download Animated GIF`
-            );
-        };
-
         // Back button
         btnBack.onclick = () => {
             activeImageUrl = null;
             activeGifUrl = null;
+            activeGifIsVideo = false;
             photoPreview.src = "";
             gifPreview.removeAttribute('src');
+            gifVideoPreview.pause();
+            gifVideoPreview.removeAttribute('src');
+            btnDownload.href = '#';
+            btnDownloadGif.href = '#';
             mediaTabs.classList.add('hidden');
             btnDownloadGif.classList.add('hidden');
             setActiveMediaTab('photo');

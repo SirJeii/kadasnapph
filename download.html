@@ -134,6 +134,9 @@
             max-height: 55vh;
             object-fit: contain;
             display: block;
+            -webkit-touch-callout: default !important;
+            -webkit-user-select: auto;
+            user-select: auto;
         }
 
         /* RESULT SECTION */
@@ -321,14 +324,14 @@
         }
 
         function revokeMediaObjectUrls() {
-            if (activePhotoObjectUrl) {
+            if (activePhotoObjectUrl && activePhotoObjectUrl.startsWith('blob:')) {
                 URL.revokeObjectURL(activePhotoObjectUrl);
-                activePhotoObjectUrl = null;
             }
-            if (activeGifObjectUrl) {
+            if (activeGifObjectUrl && activeGifObjectUrl.startsWith('blob:')) {
                 URL.revokeObjectURL(activeGifObjectUrl);
-                activeGifObjectUrl = null;
             }
+            activePhotoObjectUrl = null;
+            activeGifObjectUrl = null;
             activePhotoBlob = null;
             activeGifBlob = null;
         }
@@ -416,20 +419,20 @@
                     activeImageUrl = data.imageUrl || null;
                     activeGifUrl = data.gifUrl || null;
 
-                    // Prepare local Photo Blob if direct imageData is available (enables instant in-page iPhone/Android save)
+                    // Prepare local Photo Blob (for Download button) + use data URL on <img> so iPhone long-press "Save to Photos" works
                     if (data.imageData) {
                         activePhotoBlob = dataUrlToBlob(data.imageData);
-                        activePhotoObjectUrl = URL.createObjectURL(activePhotoBlob);
+                        activePhotoObjectUrl = data.imageData;
                     }
 
-                    // Prepare local GIF Blob if direct gifData doc is available
+                    // Prepare local GIF Blob (for Download button) + use data URL on <img> so iPhone long-press "Save to Photos" works
                     const gifDocData = (gifSnap && gifSnap.exists()) ? gifSnap.data() : null;
                     if (gifDocData && gifDocData.gifData) {
                         activeGifBlob = dataUrlToBlob(gifDocData.gifData);
-                        activeGifObjectUrl = URL.createObjectURL(activeGifBlob);
+                        activeGifObjectUrl = gifDocData.gifData;
                         activeGifIsVideo = false;
                         gifVideoPreview.removeAttribute('src');
-                        gifPreview.src = activeGifObjectUrl;
+                        gifPreview.src = gifDocData.gifData;
                         mediaTabs.classList.remove('hidden');
                         btnDownloadGif.classList.remove('hidden');
                     } else if (activeGifUrl) {
@@ -588,11 +591,11 @@
             searchError.classList.add('d-none');
         }
 
-        // Disable right-click & view-source/DevTools shortcuts (keep touch long-press on preview images)
+        // Disable right-click & view-source/DevTools shortcuts (always allow press-and-hold Save to Photos on preview media)
         document.addEventListener('contextmenu', (e) => {
             const tag = e.target?.tagName;
             if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-            if (e.target?.classList?.contains('photo-preview') && 'ontouchstart' in window) return;
+            if (e.target?.closest?.('.photo-preview-container')) return;
             e.preventDefault();
         });
         document.addEventListener('keydown', (e) => {

@@ -136,6 +136,40 @@
             display: block;
         }
 
+        /* RESULT SECTION */
+        .media-tab-group {
+            background: rgba(11, 15, 25, 0.7);
+            border: 1px solid var(--border-color);
+            border-radius: 0.9rem;
+            padding: 0.25rem;
+            display: flex;
+            gap: 0.25rem;
+            margin-bottom: 1rem;
+        }
+
+        .media-tab-btn {
+            flex: 1;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 0.95rem;
+            padding: 0.6rem 0.75rem;
+            border-radius: 0.7rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            transition: all 0.2s ease;
+        }
+
+        .media-tab-btn.active {
+            background: var(--accent-color);
+            color: #0b0f19;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(255, 193, 7, 0.25);
+        }
+
         /* Helpers */
         .hidden {
             display: none !important;
@@ -186,20 +220,35 @@
 
         <!-- RESULT SECTION -->
         <div id="result-section" class="hidden">
+            <!-- Media Switcher Tabs (Shown when Animated GIF is available) -->
+            <div id="media-tabs" class="media-tab-group hidden" role="tablist">
+                <button type="button" id="tab-photo" class="media-tab-btn active" role="tab" aria-selected="true">
+                    <i data-lucide="image" style="width: 17px; height: 17px;"></i> Photo Print
+                </button>
+                <button type="button" id="tab-gif" class="media-tab-btn" role="tab" aria-selected="false">
+                    <i data-lucide="film" style="width: 17px; height: 17px;"></i> Animated GIF
+                </button>
+            </div>
+
             <div class="photo-preview-container">
                 <img id="photo-preview" src="" alt="Photobooth Collage" class="photo-preview">
+                <img id="gif-preview" src="" alt="Photobooth Animated GIF" class="photo-preview hidden">
             </div>
 
             <div class="alert alert-info py-2 px-3 mb-4 text-start small border-secondary bg-dark text-white-50 d-flex gap-2">
                 <i data-lucide="info" class="text-warning flex-shrink-0" style="width: 18px; height: 18px;"></i>
                 <div>
-                    <strong>Mobile device?</strong> If the download button doesn't start instantly, press and hold the image to save it to your camera roll.
+                    <strong>Mobile device?</strong> If the download button doesn't start instantly, press and hold the image or GIF to save it to your gallery.
                 </div>
             </div>
 
             <div class="d-grid gap-3">
                 <button id="btn-download" class="btn btn-premium py-3 d-flex align-items-center justify-content-center gap-2">
                     <i data-lucide="download" style="width: 22px; height: 22px;"></i> Download Photo
+                </button>
+
+                <button id="btn-download-gif" class="btn btn-outline-warning py-3 fw-bold rounded-4 d-flex align-items-center justify-content-center gap-2 hidden">
+                    <i data-lucide="film" style="width: 22px; height: 22px;"></i> Download Animated GIF
                 </button>
 
                 <button id="btn-back" class="btn btn-outline-light py-2 fs-6">
@@ -240,10 +289,29 @@
         const searchError = document.getElementById('search-error');
         
         const photoPreview = document.getElementById('photo-preview');
+        const gifPreview = document.getElementById('gif-preview');
+        const mediaTabs = document.getElementById('media-tabs');
+        const tabPhoto = document.getElementById('tab-photo');
+        const tabGif = document.getElementById('tab-gif');
         const btnDownload = document.getElementById('btn-download');
+        const btnDownloadGif = document.getElementById('btn-download-gif');
         const btnBack = document.getElementById('btn-back');
 
         let activeImageUrl = null;
+        let activeGifUrl = null;
+
+        function setActiveMediaTab(mode) {
+            const isGif = mode === 'gif' && !!activeGifUrl;
+            tabPhoto.classList.toggle('active', !isGif);
+            tabGif.classList.toggle('active', isGif);
+            tabPhoto.setAttribute('aria-selected', String(!isGif));
+            tabGif.setAttribute('aria-selected', String(isGif));
+            photoPreview.classList.toggle('hidden', isGif);
+            gifPreview.classList.toggle('hidden', !isGif);
+        }
+
+        tabPhoto.onclick = () => setActiveMediaTab('photo');
+        tabGif.onclick = () => setActiveMediaTab('gif');
 
         // Auto-fetch if code exists in URL
         window.addEventListener('load', () => {
@@ -283,6 +351,19 @@
                 if (docSnap.exists()) {
                     const data = docSnap.data();
                     activeImageUrl = data.imageUrl;
+                    activeGifUrl = data.gifUrl || null;
+
+                    // Configure GIF tab & button if available
+                    if (activeGifUrl) {
+                        gifPreview.src = activeGifUrl;
+                        mediaTabs.classList.remove('hidden');
+                        btnDownloadGif.classList.remove('hidden');
+                    } else {
+                        gifPreview.removeAttribute('src');
+                        mediaTabs.classList.add('hidden');
+                        btnDownloadGif.classList.add('hidden');
+                    }
+                    setActiveMediaTab('photo');
 
                     // Display image
                     photoPreview.src = activeImageUrl;
@@ -309,42 +390,65 @@
             }
         }
 
-        // Download image action
-        btnDownload.onclick = async () => {
-            if (!activeImageUrl) return;
-
-            // Update downloading button state
-            btnDownload.disabled = true;
-            btnDownload.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status"></span> Downloading...`;
+        // Helper to download a remote media URL with fallback
+        async function downloadMediaFile(url, filename, buttonEl, defaultHtml) {
+            if (!url) return;
+            buttonEl.disabled = true;
+            buttonEl.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status"></span> Downloading...`;
 
             try {
-                const res = await fetch(activeImageUrl);
+                const res = await fetch(url);
                 if (!res.ok) throw new Error("CORS or network issue");
                 const blob = await res.blob();
                 const blobUrl = URL.createObjectURL(blob);
 
                 const link = document.createElement('a');
                 link.href = blobUrl;
-                link.download = `kadasnap-${codeInput.value.trim() || 'photo'}.jpg`;
+                link.download = filename;
                 document.body.appendChild(link);
                 link.click();
                 document.body.removeChild(link);
-                
+
                 URL.revokeObjectURL(blobUrl);
             } catch (err) {
                 console.warn("Direct blob download failed, falling back to opening direct link:", err);
-                window.open(activeImageUrl, '_blank');
+                window.open(url, '_blank');
             } finally {
-                btnDownload.disabled = false;
-                btnDownload.innerHTML = `<i data-lucide="download" style="width: 22px; height: 22px;"></i> Download Photo`;
+                buttonEl.disabled = false;
+                buttonEl.innerHTML = defaultHtml;
                 lucide.createIcons();
             }
+        }
+
+        // Download photo action
+        btnDownload.onclick = () => {
+            downloadMediaFile(
+                activeImageUrl,
+                `kadasnap-${codeInput.value.trim() || 'photo'}.jpg`,
+                btnDownload,
+                `<i data-lucide="download" style="width: 22px; height: 22px;"></i> Download Photo`
+            );
+        };
+
+        // Download GIF action
+        btnDownloadGif.onclick = () => {
+            downloadMediaFile(
+                activeGifUrl,
+                `kadasnap-${codeInput.value.trim() || 'animation'}.gif`,
+                btnDownloadGif,
+                `<i data-lucide="film" style="width: 22px; height: 22px;"></i> Download Animated GIF`
+            );
         };
 
         // Back button
         btnBack.onclick = () => {
             activeImageUrl = null;
+            activeGifUrl = null;
             photoPreview.src = "";
+            gifPreview.removeAttribute('src');
+            mediaTabs.classList.add('hidden');
+            btnDownloadGif.classList.add('hidden');
+            setActiveMediaTab('photo');
             codeInput.value = "";
             
             const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname;
@@ -383,6 +487,26 @@
         function hideError() {
             searchError.classList.add('d-none');
         }
+
+        // Disable right-click & view-source/DevTools shortcuts (keep touch long-press on preview images)
+        document.addEventListener('contextmenu', (e) => {
+            const tag = e.target?.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+            if (e.target?.classList?.contains('photo-preview') && 'ontouchstart' in window) return;
+            e.preventDefault();
+        });
+        document.addEventListener('keydown', (e) => {
+            const key = (e.key || '').toLowerCase();
+            const ctrlOrMeta = e.ctrlKey || e.metaKey;
+            if (
+                e.key === 'F12' ||
+                (ctrlOrMeta && e.shiftKey && (key === 'i' || key === 'j' || key === 'c')) ||
+                (ctrlOrMeta && (key === 'u' || key === 's'))
+            ) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        }, true);
     </script>
 </body>
 </html>

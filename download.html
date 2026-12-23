@@ -243,16 +243,18 @@
                 </div>
             </div>
 
+            <div id="download-feedback" class="alert alert-warning py-2 px-3 mb-3 small text-start hidden" role="status"></div>
+
             <div class="d-grid gap-3">
-                <a id="btn-download" href="#" target="_blank" rel="noopener" download="kadasnap-photo.jpg" class="btn btn-premium py-3 d-flex align-items-center justify-content-center gap-2 text-decoration-none">
+                <button type="button" id="btn-download" class="btn btn-premium py-3 d-flex align-items-center justify-content-center gap-2">
                     <i data-lucide="download" style="width: 22px; height: 22px;"></i> Download Photo
-                </a>
+                </button>
 
-                <a id="btn-download-gif" href="#" target="_blank" rel="noopener" download="kadasnap-animation.gif" class="btn btn-outline-warning py-3 fw-bold rounded-4 d-flex align-items-center justify-content-center gap-2 text-decoration-none hidden">
+                <button type="button" id="btn-download-gif" class="btn btn-outline-warning py-3 fw-bold rounded-4 d-flex align-items-center justify-content-center gap-2 hidden">
                     <i data-lucide="film" style="width: 22px; height: 22px;"></i> Download Animated GIF
-                </a>
+                </button>
 
-                <button id="btn-back" class="btn btn-outline-light py-2 fs-6">
+                <button type="button" id="btn-back" class="btn btn-outline-light py-2 fs-6">
                     <i data-lucide="arrow-left" class="me-1"></i> Retrieve Another Photo
                 </button>
             </div>
@@ -298,10 +300,48 @@
         const btnDownload = document.getElementById('btn-download');
         const btnDownloadGif = document.getElementById('btn-download-gif');
         const btnBack = document.getElementById('btn-back');
+        const downloadFeedback = document.getElementById('download-feedback');
 
         let activeImageUrl = null;
         let activeGifUrl = null;
+        let activePhotoBlob = null;
+        let activePhotoObjectUrl = null;
+        let activeGifBlob = null;
+        let activeGifObjectUrl = null;
         let activeGifIsVideo = false;
+
+        function dataUrlToBlob(dataUrl) {
+            const parts = dataUrl.split(',');
+            const mimeMatch = parts[0].match(/:(.*?);/);
+            const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+            const bin = atob(parts[1]);
+            const arr = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+            return new Blob([arr], { type: mime });
+        }
+
+        function revokeMediaObjectUrls() {
+            if (activePhotoObjectUrl) {
+                URL.revokeObjectURL(activePhotoObjectUrl);
+                activePhotoObjectUrl = null;
+            }
+            if (activeGifObjectUrl) {
+                URL.revokeObjectURL(activeGifObjectUrl);
+                activeGifObjectUrl = null;
+            }
+            activePhotoBlob = null;
+            activeGifBlob = null;
+        }
+
+        function showDownloadFeedback(msg) {
+            if (!downloadFeedback) return;
+            downloadFeedback.textContent = msg;
+            downloadFeedback.classList.remove('hidden');
+        }
+
+        function hideDownloadFeedback() {
+            if (downloadFeedback) downloadFeedback.classList.add('hidden');
+        }
 
         function isVideoMediaUrl(url) {
             return !!url && /\.(mp4|webm|mov)(\?|$)/i.test(url);
@@ -363,21 +403,37 @@
             showLoading();
 
             try {
-                const docRef = doc(db, "photos", code);
-                const docSnap = await getDoc(docRef);
+                const [docSnap, gifSnap] = await Promise.all([
+                    getDoc(doc(db, "photos", code)),
+                    getDoc(doc(db, "photos", `${code}_gif`)).catch(() => null)
+                ]);
 
                 if (docSnap.exists()) {
+                    revokeMediaObjectUrls();
+                    hideDownloadFeedback();
+
                     const data = docSnap.data();
-                    activeImageUrl = data.imageUrl;
+                    activeImageUrl = data.imageUrl || null;
                     activeGifUrl = data.gifUrl || null;
-                    activeGifIsVideo = isVideoMediaUrl(activeGifUrl);
 
-                    const cleanCode = codeInput.value.trim() || 'photo';
-                    btnDownload.href = activeImageUrl || '#';
-                    btnDownload.setAttribute('download', `kadasnap-${cleanCode}.jpg`);
+                    // Prepare local Photo Blob if direct imageData is available (enables instant in-page iPhone/Android save)
+                    if (data.imageData) {
+                        activePhotoBlob = dataUrlToBlob(data.imageData);
+                        activePhotoObjectUrl = URL.createObjectURL(activePhotoBlob);
+                    }
 
-                    // Configure GIF / Animated Video tab & button if available
-                    if (activeGifUrl) {
+                    // Prepare local GIF Blob if direct gifData doc is available
+                    const gifDocData = (gifSnap && gifSnap.exists()) ? gifSnap.data() : null;
+                    if (gifDocData && gifDocData.gifData) {
+                        activeGifBlob = dataUrlToBlob(gifDocData.gifData);
+                        activeGifObjectUrl = URL.createObjectURL(activeGifBlob);
+                        activeGifIsVideo = false;
+                        gifVideoPreview.removeAttribute('src');
+                        gifPreview.src = activeGifObjectUrl;
+                        mediaTabs.classList.remove('hidden');
+                        btnDownloadGif.classList.remove('hidden');
+                    } else if (activeGifUrl) {
+                        activeGifIsVideo = isVideoMediaUrl(activeGifUrl);
                         if (activeGifIsVideo) {
                             gifPreview.removeAttribute('src');
                             gifVideoPreview.src = activeGifUrl;
@@ -386,12 +442,10 @@
                             gifVideoPreview.removeAttribute('src');
                             gifPreview.src = activeGifUrl;
                         }
-                        const ext = activeGifIsVideo ? 'mp4' : 'gif';
-                        btnDownloadGif.href = activeGifUrl;
-                        btnDownloadGif.setAttribute('download', `kadasnap-${cleanCode}.${ext}`);
                         mediaTabs.classList.remove('hidden');
                         btnDownloadGif.classList.remove('hidden');
                     } else {
+                        activeGifIsVideo = false;
                         gifPreview.removeAttribute('src');
                         gifVideoPreview.removeAttribute('src');
                         mediaTabs.classList.add('hidden');
@@ -400,7 +454,7 @@
                     setActiveMediaTab('photo');
 
                     // Display image
-                    photoPreview.src = activeImageUrl;
+                    photoPreview.src = activePhotoObjectUrl || activeImageUrl;
 
                     photoPreview.onload = () => {
                         hideLoading();
@@ -409,7 +463,7 @@
 
                     photoPreview.onerror = () => {
                         hideLoading();
-                        showError("Failed to display the image. Please try downloading it directly.");
+                        showError("Failed to display the image.");
                         showResult();
                     };
 
@@ -424,8 +478,67 @@
             }
         }
 
+        // In-page Save / Download (NO new tab! Uses iOS/Android native Share-to-Photos or direct Blob download)
+        async function triggerInPageDownload(blob, fallbackUrl, filename, mimeType) {
+            hideDownloadFeedback();
+            let fileBlob = blob;
+
+            // If no local blob (older code), try fetching without opening a new tab
+            if (!fileBlob && fallbackUrl) {
+                try {
+                    const res = await fetch(fallbackUrl);
+                    if (res.ok) fileBlob = await res.blob();
+                } catch (_) {
+                    fileBlob = null;
+                }
+            }
+
+            if (!fileBlob) {
+                showDownloadFeedback("Press & hold the photo or GIF above, then tap 'Save to Photos' to save it directly on your phone.");
+                return;
+            }
+
+            // On iPhone / mobile browsers that support native file sharing, open native Save-to-Photos sheet (no new tab!)
+            const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+            if (isMobile && navigator.share && navigator.canShare) {
+                try {
+                    const file = new File([fileBlob], filename, { type: mimeType || fileBlob.type });
+                    if (navigator.canShare({ files: [file] })) {
+                        await navigator.share({ files: [file], title: 'KadaSnap' });
+                        return;
+                    }
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return; // User closed share sheet
+                }
+            }
+
+            // Direct in-page Blob download (works on Desktop & Android without opening a new tab)
+            const blobUrl = URL.createObjectURL(fileBlob);
+            const link = document.createElement('a');
+            link.href = blobUrl;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+        }
+
+        btnDownload.onclick = () => {
+            const cleanCode = codeInput.value.trim() || 'photo';
+            triggerInPageDownload(activePhotoBlob, activeImageUrl, `kadasnap-${cleanCode}.jpg`, 'image/jpeg');
+        };
+
+        btnDownloadGif.onclick = () => {
+            const cleanCode = codeInput.value.trim() || 'animation';
+            const ext = activeGifIsVideo ? 'mp4' : 'gif';
+            const mime = activeGifIsVideo ? 'video/mp4' : 'image/gif';
+            triggerInPageDownload(activeGifBlob, activeGifUrl, `kadasnap-${cleanCode}.${ext}`, mime);
+        };
+
         // Back button
         btnBack.onclick = () => {
+            revokeMediaObjectUrls();
+            hideDownloadFeedback();
             activeImageUrl = null;
             activeGifUrl = null;
             activeGifIsVideo = false;
@@ -433,8 +546,6 @@
             gifPreview.removeAttribute('src');
             gifVideoPreview.pause();
             gifVideoPreview.removeAttribute('src');
-            btnDownload.href = '#';
-            btnDownloadGif.href = '#';
             mediaTabs.classList.add('hidden');
             btnDownloadGif.classList.add('hidden');
             setActiveMediaTab('photo');

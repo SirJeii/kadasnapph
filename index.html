@@ -4754,7 +4754,7 @@
 
             const W = template.canvasWidth;
             const H = template.canvasHeight;
-            const maxDim = 600;
+            const maxDim = 480;
             const scale = Math.min(maxDim / W, maxDim / H);
             const gifW = Math.round(W * scale);
             const gifH = Math.round(H * scale);
@@ -4847,9 +4847,10 @@
                 template.photoSlots.map((slot, i) => loadImageSafe(photos[slot.shotIndex] || getSamplePhotoUrl(slot.shotIndex ?? i)))
             );
 
-            // Determine total frame count (sync all slots cleanly into one loop)
+            // Determine total frame count (cap at 12 evenly spaced frames for fast upload & <900KB size)
             const frameCounts = template.photoSlots.map(slot => (shotGifFrames[slot.shotIndex] || []).length);
-            const totalFrames = Math.max(1, ...frameCounts);
+            const rawMaxFrames = Math.max(1, ...frameCounts);
+            const totalFrames = Math.min(12, rawMaxFrames);
 
             // 3. Composite every frame inside the exact template layout
             const compCanvas = document.createElement('canvas');
@@ -4883,7 +4884,10 @@
                 for (let i = 0; i < template.photoSlots.length; i++) {
                     const slot = template.photoSlots[i];
                     const clip = shotGifFrames[slot.shotIndex] || [];
-                    const frameImg = clip.length > 0 ? clip[f % clip.length] : fallbackImgs[i];
+                    const clipIdx = clip.length > 0
+                        ? Math.min(clip.length - 1, Math.floor((f / totalFrames) * clip.length))
+                        : 0;
+                    const frameImg = clip.length > 0 ? clip[clipIdx] : fallbackImgs[i];
                     drawSlotFrame(slot, frameImg, 0);
                     if (template.isDoubleStrip) {
                         drawSlotFrame(slot, frameImg, 600);
@@ -4895,7 +4899,29 @@
                 compositeFrames.push(ctx.getImageData(0, 0, gifW, gifH).data);
             }
 
-            return encodeSessionGif(compositeFrames, gifW, gifH, 200);
+            return encodeSessionGif(compositeFrames, gifW, gifH, 220);
+        }
+
+        function createCompactPhotoDataUrl(sourceCanvas, maxBytes = 720000) {
+            let dataUrl = sourceCanvas.toDataURL('image/jpeg', 0.86);
+            if (dataUrl.length <= maxBytes) return dataUrl;
+            dataUrl = sourceCanvas.toDataURL('image/jpeg', 0.72);
+            if (dataUrl.length <= maxBytes) return dataUrl;
+            const tmp = document.createElement('canvas');
+            const scale = Math.min(1200 / sourceCanvas.width, 1200 / sourceCanvas.height, 1);
+            tmp.width = Math.round(sourceCanvas.width * scale);
+            tmp.height = Math.round(sourceCanvas.height * scale);
+            tmp.getContext('2d').drawImage(sourceCanvas, 0, 0, tmp.width, tmp.height);
+            return tmp.toDataURL('image/jpeg', 0.8);
+        }
+
+        function blobToDataUrl(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
         }
 
         function startGifRecordingForShot(shotIndex) {
@@ -5533,19 +5559,42 @@
 
                     if (genId !== currentResultGenId) return;
                     if (cloudUrl) {
+                        const compactImageData = createCompactPhotoDataUrl(canvas, 720000);
                         const docPayload = {
                             imageUrl: cloudUrl,
                             code: code,
                             accountId: config.accountId || 'anonymous',
                             createdAt: serverTimestamp()
                         };
+                        if (compactImageData && compactImageData.length <= 750000) {
+                            docPayload.imageData = compactImageData;
+                        }
                         if (gifCloudUrl) docPayload.gifUrl = gifCloudUrl;
+
+                        let hasDirectGif = false;
+                        if (currentSessionGifBlob) {
+                            try {
+                                const gifDataUrl = await blobToDataUrl(currentSessionGifBlob);
+                                if (gifDataUrl && gifDataUrl.length <= 900000) {
+                                    await setDoc(doc(db, "photos", `${code}_gif`), {
+                                        gifData: gifDataUrl,
+                                        code: code,
+                                        createdAt: serverTimestamp()
+                                    });
+                                    docPayload.hasGifDoc = true;
+                                    hasDirectGif = true;
+                                }
+                            } catch (gifDocErr) {
+                                console.warn("Direct GIF doc save skipped:", gifDocErr);
+                            }
+                        }
+
                         await setDoc(doc(db, "photos", code), docPayload);
 
                         if (genId !== currentResultGenId) return;
                         if (cloudSyncEl) {
                             cloudSyncEl.className = "mb-4 p-3 bg-success bg-opacity-10 border border-success rounded text-success text-start fw-bold d-flex align-items-center gap-2";
-                            cloudSyncEl.innerHTML = `<i data-lucide="check-circle" style="width: 20px; height: 20px;"></i> Downloads Ready${gifCloudUrl ? ' (Photo + GIF)' : ''}!`;
+                            cloudSyncEl.innerHTML = `<i data-lucide="check-circle" style="width: 20px; height: 20px;"></i> Downloads Ready${(gifCloudUrl || hasDirectGif) ? ' (Photo + GIF)' : ''}!`;
                         }
                     }
                 } catch (err) {

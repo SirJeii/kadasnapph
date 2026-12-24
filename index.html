@@ -5,6 +5,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KadaSnap - Pro Photobooth & Template Studio</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -598,6 +603,17 @@
                         <div class="form-check form-switch mb-3">
                             <input class="form-check-input" type="checkbox" role="switch" id="mirror-toggle" checked>
                             <label class="form-check-label text-white fw-semibold" for="mirror-toggle">Mirror Camera Output</label>
+                        </div>
+
+                        <!-- Native Windows App Printer Picker (Auto-shown inside KadaSnap.exe) -->
+                        <div id="desktop-printer-group" class="mb-3 hidden">
+                            <label for="desktop-printer-select" class="form-label text-warning small fw-bold d-flex align-items-center justify-content-between">
+                                <span><i data-lucide="printer" style="width: 14px; height: 14px;" class="me-1"></i> Auto-Print Printer (4R Silent)</span>
+                                <button type="button" id="btn-refresh-printers" class="btn btn-link btn-sm text-white-50 p-0 text-decoration-none">Refresh</button>
+                            </label>
+                            <select id="desktop-printer-select" class="form-select bg-dark text-white border-warning">
+                                <option value="">Loading Windows printers...</option>
+                            </select>
                         </div>
 
                         <!-- Session History / Reprint Gallery Button -->
@@ -4702,8 +4718,8 @@
         let currentSessionGifUrl = null;
         let currentSessionGifCloudUrl = null;
         let gifencModulePromise = null;
-        const GIF_SHOT_W = 600;
-        const GIF_SHOT_H = 400;
+        const GIF_SHOT_W = 900;
+        const GIF_SHOT_H = 600;
 
         function captureGifFrameFromVideo() {
             const video = document.getElementById('capture-video');
@@ -4756,7 +4772,7 @@
 
             const W = template.canvasWidth;
             const H = template.canvasHeight;
-            const maxDim = 750;
+            const maxDim = 900;
             const scale = Math.min(maxDim / W, maxDim / H);
             const gifW = Math.round(W * scale);
             const gifH = Math.round(H * scale);
@@ -4853,10 +4869,10 @@
                 template.photoSlots.map((slot, i) => loadImageSafe(photos[slot.shotIndex] || getSamplePhotoUrl(slot.shotIndex ?? i)))
             );
 
-            // Determine total frame count (up to 16 evenly spaced frames for smooth motion)
+            // Determine total frame count (up to 14 evenly spaced sharp HD frames)
             const frameCounts = template.photoSlots.map(slot => (shotGifFrames[slot.shotIndex] || []).length);
             const rawMaxFrames = Math.max(1, ...frameCounts);
-            const totalFrames = Math.min(16, rawMaxFrames);
+            const totalFrames = Math.min(14, rawMaxFrames);
 
             // 3. Composite every frame inside the exact template layout
             const compCanvas = document.createElement('canvas');
@@ -4907,7 +4923,7 @@
                 compositeFrames.push(ctx.getImageData(0, 0, gifW, gifH).data);
             }
 
-            return encodeSessionGif(compositeFrames, gifW, gifH, 150);
+            return encodeSessionGif(compositeFrames, gifW, gifH, 160);
         }
 
         function createCompactPhotoDataUrl(sourceCanvas, maxBytes = 720000) {
@@ -5584,17 +5600,31 @@
                         if (currentSessionGifBlob) {
                             try {
                                 const gifDataUrl = await blobToDataUrl(currentSessionGifBlob);
-                                if (gifDataUrl && gifDataUrl.length <= 900000) {
-                                    await setDoc(doc(db, "photos", `${code}_gif`), {
-                                        gifData: gifDataUrl,
-                                        code: code,
-                                        createdAt: serverTimestamp()
-                                    });
+                                // Split HD GIF into 700KB chunks so it stays a lossless, crystal-clear .gif (never compressed into blurry .mp4!)
+                                const CHUNK_SIZE = 700000;
+                                const maxChunks = 8; // up to ~5.6MB base64 (~4.2MB HD GIF)
+                                const totalChunks = Math.ceil(gifDataUrl.length / CHUNK_SIZE);
+                                if (gifDataUrl && totalChunks <= maxChunks) {
+                                    const chunkWrites = [];
+                                    for (let c = 0; c < totalChunks; c++) {
+                                        const slice = gifDataUrl.slice(c * CHUNK_SIZE, (c + 1) * CHUNK_SIZE);
+                                        chunkWrites.push(
+                                            setDoc(doc(db, "photos", `${code}_gif_${c}`), {
+                                                chunk: slice,
+                                                index: c,
+                                                total: totalChunks,
+                                                code: code,
+                                                createdAt: serverTimestamp()
+                                            })
+                                        );
+                                    }
+                                    await Promise.all(chunkWrites);
+                                    docPayload.gifChunks = totalChunks;
                                     docPayload.hasGifDoc = true;
                                     hasDirectGif = true;
                                 }
                             } catch (gifDocErr) {
-                                console.warn("Direct GIF doc save skipped:", gifDocErr);
+                                console.warn("Direct HD GIF chunk save skipped:", gifDocErr);
                             }
                         }
 
@@ -5817,8 +5847,39 @@
             }
         }
 
-        window.print4RPhoto = (overrideSrc = null) => {
+        window.print4RPhoto = async (overrideSrc = null) => {
             const printImg = document.getElementById('print-img');
+            const targetSrc = overrideSrc || (printImg ? printImg.src : '');
+
+            // Native Windows App (.exe) — TRUE Silent 4R Print (NO Print Dialog!)
+            if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.print_4r === 'function' && targetSrc) {
+                const isLandscape = (printImg && printImg.naturalWidth && printImg.naturalHeight && !overrideSrc)
+                    ? (printImg.naturalWidth > printImg.naturalHeight)
+                    : (currentTemplate.canvasWidth > currentTemplate.canvasHeight);
+                const toast = document.getElementById('save-toast');
+                try {
+                    if (toast) {
+                        toast.querySelector('div').innerText = `Printing 4R to ${config.printerName || 'Default Printer'}...`;
+                        toast.classList.remove('hidden');
+                    }
+                    const res = await window.pywebview.api.print_4r(targetSrc, config.printerName || '', isLandscape);
+                    if (res && res.ok) {
+                        if (toast) {
+                            toast.querySelector('div').innerText = `Sent 4R print to ${res.printer || config.printerName || 'Printer'}!`;
+                            setTimeout(() => toast.classList.add('hidden'), 3000);
+                        }
+                    } else {
+                        if (toast) toast.classList.add('hidden');
+                        alert(`Print failed: ${(res && res.error) || 'Unknown printer error'}`);
+                    }
+                } catch (err) {
+                    if (toast) toast.classList.add('hidden');
+                    console.error('Desktop silent print failed, falling back to browser print:', err);
+                    window.print();
+                }
+                return;
+            }
+
             if (!printImg) {
                 window.print();
                 return;
@@ -5842,6 +5903,61 @@
                 doPrint();
             }
         };
+
+        // Native Windows App Printer Picker Initialization
+        async function initDesktopPrinterPicker() {
+            if (!window.pywebview || !window.pywebview.api || typeof window.pywebview.api.get_printers !== 'function') return;
+            const group = document.getElementById('desktop-printer-group');
+            const select = document.getElementById('desktop-printer-select');
+            const refreshBtn = document.getElementById('btn-refresh-printers');
+            if (!group || !select) return;
+
+            group.classList.remove('hidden');
+            const loadPrinters = async () => {
+                try {
+                    const printers = await window.pywebview.api.get_printers();
+                    select.innerHTML = '';
+                    if (!printers || printers.length === 0) {
+                        select.innerHTML = '<option value="">No Windows printers found</option>';
+                        return;
+                    }
+                    printers.forEach(p => {
+                        const opt = document.createElement('option');
+                        opt.value = p.name;
+                        opt.text = p.isDefault ? `${p.displayName} (Default)` : p.displayName;
+                        select.appendChild(opt);
+                    });
+                    if (config.printerName && printers.some(p => p.name === config.printerName)) {
+                        select.value = config.printerName;
+                    } else {
+                        const def = printers.find(p => p.isDefault) || printers[0];
+                        if (def) {
+                            select.value = def.name;
+                            config.printerName = def.name;
+                            saveConfig();
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Could not load Windows printers:', err);
+                }
+            };
+
+            select.onchange = (e) => {
+                config.printerName = e.target.value;
+                saveConfig();
+            };
+            if (refreshBtn) refreshBtn.onclick = loadPrinters;
+            await loadPrinters();
+            lucide.createIcons();
+        }
+
+        window.addEventListener('pywebviewready', initDesktopPrinterPicker);
+        if (window.pywebview && window.pywebview.api) initDesktopPrinterPicker();
+
+        // Register Android/Mobile PWA Service Worker when served over HTTP(S)
+        if ('serviceWorker' in navigator && /^https?:/.test(window.location.protocol)) {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
 
         // Run Init
         init();

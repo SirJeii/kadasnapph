@@ -406,10 +406,7 @@
             showLoading();
 
             try {
-                const [docSnap, gifSnap] = await Promise.all([
-                    getDoc(doc(db, "photos", code)),
-                    getDoc(doc(db, "photos", `${code}_gif`)).catch(() => null)
-                ]);
+                const docSnap = await getDoc(doc(db, "photos", code));
 
                 if (docSnap.exists()) {
                     revokeMediaObjectUrls();
@@ -425,14 +422,35 @@
                         activePhotoObjectUrl = data.imageData;
                     }
 
-                    // Prepare local GIF Blob (for Download button) + use data URL on <img> so iPhone long-press "Save to Photos" works
-                    const gifDocData = (gifSnap && gifSnap.exists()) ? gifSnap.data() : null;
-                    if (gifDocData && gifDocData.gifData) {
-                        activeGifBlob = dataUrlToBlob(gifDocData.gifData);
-                        activeGifObjectUrl = gifDocData.gifData;
+                    // Load lossless HD GIF directly from chunks (or legacy single _gif doc) so it stays a sharp .gif (never blurry .mp4)
+                    let directGifDataUrl = null;
+                    if (data.gifChunks && data.gifChunks > 0) {
+                        try {
+                            const chunkSnaps = await Promise.all(
+                                Array.from({ length: data.gifChunks }, (_, idx) =>
+                                    getDoc(doc(db, "photos", `${code}_gif_${idx}`))
+                                )
+                            );
+                            if (chunkSnaps.every(s => s.exists() && s.data().chunk)) {
+                                directGifDataUrl = chunkSnaps.map(s => s.data().chunk).join('');
+                            }
+                        } catch (chunkErr) {
+                            console.warn("Could not reassemble HD GIF chunks:", chunkErr);
+                        }
+                    } else if (data.hasGifDoc) {
+                        const legacySnap = await getDoc(doc(db, "photos", `${code}_gif`)).catch(() => null);
+                        if (legacySnap && legacySnap.exists() && legacySnap.data().gifData) {
+                            directGifDataUrl = legacySnap.data().gifData;
+                        }
+                    }
+
+                    // Prepare local GIF Blob (for Download button) + use data URL on <img>
+                    if (directGifDataUrl) {
+                        activeGifBlob = dataUrlToBlob(directGifDataUrl);
+                        activeGifObjectUrl = directGifDataUrl;
                         activeGifIsVideo = false;
                         gifVideoPreview.removeAttribute('src');
-                        gifPreview.src = gifDocData.gifData;
+                        gifPreview.src = directGifDataUrl;
                         mediaTabs.classList.remove('hidden');
                         btnDownloadGif.classList.remove('hidden');
                     } else if (activeGifUrl) {

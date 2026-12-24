@@ -488,8 +488,8 @@
 
         @media print {
             html, body {
-                width: 4in;
-                height: 6in;
+                width: var(--print-w, 4in);
+                height: var(--print-h, 6in);
                 margin: 0 !important;
                 padding: 0 !important;
                 overflow: hidden !important;
@@ -509,8 +509,8 @@
                 position: fixed !important;
                 left: 0 !important;
                 top: 0 !important;
-                width: 4in !important;
-                height: 6in !important;
+                width: var(--print-w, 4in) !important;
+                height: var(--print-h, 6in) !important;
                 margin: 0 !important;
                 padding: 0 !important;
                 background: white !important;
@@ -523,15 +523,16 @@
 
             img.print-img {
                 display: block !important;
-                width: 4in !important;
-                height: 6in !important;
-                object-fit: cover !important;
+                width: 100% !important;
+                height: 100% !important;
+                object-fit: contain !important;
             }
-
-            @page {
-                size: 4in 6in;
-                margin: 0;
-            }
+        }
+    </style>
+    <style id="dynamic-print-page-style">
+        @page {
+            size: 4in 6in portrait;
+            margin: 0;
         }
     </style>
 </head>
@@ -930,7 +931,7 @@
                     </div>
 
                     <div class="d-grid gap-3">
-                        <button onclick="window.print()"
+                        <button onclick="print4RPhoto()"
                             class="btn btn-primary btn-lg fw-bold d-flex align-items-center justify-content-center gap-2 shadow py-3 fs-4">
                             <i data-lucide="printer" style="width: 28px; height: 28px;"></i> Print Photo
                         </button>
@@ -3081,8 +3082,7 @@
 
                 // 1-Click Reprint
                 col.querySelector('.btn-reprint').onclick = () => {
-                    document.getElementById('print-img').src = sess.imageUrl;
-                    window.print();
+                    window.print4RPhoto(sess.imageUrl);
                 };
 
                 // Save image
@@ -4702,8 +4702,8 @@
         let currentSessionGifUrl = null;
         let currentSessionGifCloudUrl = null;
         let gifencModulePromise = null;
-        const GIF_SHOT_W = 360;
-        const GIF_SHOT_H = 240;
+        const GIF_SHOT_W = 600;
+        const GIF_SHOT_H = 400;
 
         function captureGifFrameFromVideo() {
             const video = document.getElementById('capture-video');
@@ -4730,6 +4730,8 @@
             frameCanvas.width = GIF_SHOT_W;
             frameCanvas.height = GIF_SHOT_H;
             const fCtx = frameCanvas.getContext('2d');
+            fCtx.imageSmoothingEnabled = true;
+            fCtx.imageSmoothingQuality = 'high';
             if (config.mirror) {
                 fCtx.translate(GIF_SHOT_W, 0);
                 fCtx.scale(-1, 1);
@@ -4754,7 +4756,7 @@
 
             const W = template.canvasWidth;
             const H = template.canvasHeight;
-            const maxDim = 480;
+            const maxDim = 750;
             const scale = Math.min(maxDim / W, maxDim / H);
             const gifW = Math.round(W * scale);
             const gifH = Math.round(H * scale);
@@ -4764,6 +4766,8 @@
             bgCanvas.width = gifW;
             bgCanvas.height = gifH;
             const bgCtx = bgCanvas.getContext('2d');
+            bgCtx.imageSmoothingEnabled = true;
+            bgCtx.imageSmoothingQuality = 'high';
             bgCtx.scale(scale, scale);
             drawBackgroundLayer(bgCtx, W, H, template.background);
             if (template.background && template.background.type === 'image' && template.background.imageUrl) {
@@ -4776,6 +4780,8 @@
             topCanvas.width = gifW;
             topCanvas.height = gifH;
             const topCtx = topCanvas.getContext('2d');
+            topCtx.imageSmoothingEnabled = true;
+            topCtx.imageSmoothingQuality = 'high';
             topCtx.scale(scale, scale);
 
             if (template.isDoubleStrip) {
@@ -4847,16 +4853,18 @@
                 template.photoSlots.map((slot, i) => loadImageSafe(photos[slot.shotIndex] || getSamplePhotoUrl(slot.shotIndex ?? i)))
             );
 
-            // Determine total frame count (cap at 12 evenly spaced frames for fast upload & <900KB size)
+            // Determine total frame count (up to 16 evenly spaced frames for smooth motion)
             const frameCounts = template.photoSlots.map(slot => (shotGifFrames[slot.shotIndex] || []).length);
             const rawMaxFrames = Math.max(1, ...frameCounts);
-            const totalFrames = Math.min(12, rawMaxFrames);
+            const totalFrames = Math.min(16, rawMaxFrames);
 
             // 3. Composite every frame inside the exact template layout
             const compCanvas = document.createElement('canvas');
             compCanvas.width = gifW;
             compCanvas.height = gifH;
             const ctx = compCanvas.getContext('2d', { willReadFrequently: true });
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
 
             const drawSlotFrame = (slot, imgSrc, offsetX = 0) => {
                 ctx.save();
@@ -4899,7 +4907,7 @@
                 compositeFrames.push(ctx.getImageData(0, 0, gifW, gifH).data);
             }
 
-            return encodeSessionGif(compositeFrames, gifW, gifH, 220);
+            return encodeSessionGif(compositeFrames, gifW, gifH, 150);
         }
 
         function createCompactPhotoDataUrl(sourceCanvas, maxBytes = 720000) {
@@ -4935,7 +4943,7 @@
                 if (frame) shotGifFrames[shotIndex].push(frame);
             };
             grab();
-            activeGifRecordTimer = setInterval(grab, 350);
+            activeGifRecordTimer = setInterval(grab, 250);
         }
 
         function stopGifRecordingForShot(shotIndex = null) {
@@ -5077,8 +5085,8 @@
                     const gif = gifenc.GIFEncoder();
                     for (let i = 0; i < frames.length; i++) {
                         const rgba = frames[i];
-                        const palette = gifenc.quantize(rgba, 256);
-                        const index = gifenc.applyPalette(rgba, palette);
+                        const palette = gifenc.quantize(rgba, 256, { format: 'rgb565' });
+                        const index = gifenc.applyPalette(rgba, palette, 'rgb565');
                         gif.writeFrame(index, width, height, { palette, delay: delayMs, repeat: i === 0 ? 0 : undefined });
                     }
                     gif.finish();
@@ -5455,6 +5463,7 @@
 
             document.getElementById('final-image').src = finalData;
             document.getElementById('print-img').src = finalData;
+            syncPrintOrientation(currentTemplate.canvasWidth > currentTemplate.canvasHeight);
             document.getElementById('print-desc').innerText = currentTemplate.isDoubleStrip ? "Your 4x6 print is ready (Double 2x6 Strip)." : "Your 4x6 print is ready.";
 
             const btnDownload = document.getElementById('btn-save-strip');
@@ -5794,6 +5803,45 @@
                 e.stopPropagation();
             }
         }, true);
+
+        // Dynamic 4R Print Orientation (Auto-detects Portrait 4x6 vs Landscape 6x4)
+        function syncPrintOrientation(isLandscape) {
+            const w = isLandscape ? '6in' : '4in';
+            const h = isLandscape ? '4in' : '6in';
+            const orient = isLandscape ? 'landscape' : 'portrait';
+            document.documentElement.style.setProperty('--print-w', w);
+            document.documentElement.style.setProperty('--print-h', h);
+            const dynStyle = document.getElementById('dynamic-print-page-style');
+            if (dynStyle) {
+                dynStyle.textContent = `@page { size: ${w} ${h} ${orient}; margin: 0; }`;
+            }
+        }
+
+        window.print4RPhoto = (overrideSrc = null) => {
+            const printImg = document.getElementById('print-img');
+            if (!printImg) {
+                window.print();
+                return;
+            }
+
+            const doPrint = () => {
+                const isLandscape = (printImg.naturalWidth && printImg.naturalHeight)
+                    ? (printImg.naturalWidth > printImg.naturalHeight)
+                    : (currentTemplate.canvasWidth > currentTemplate.canvasHeight);
+                syncPrintOrientation(isLandscape);
+                setTimeout(() => window.print(), 60);
+            };
+
+            if (overrideSrc && printImg.src !== overrideSrc) {
+                printImg.onload = () => {
+                    printImg.onload = null;
+                    doPrint();
+                };
+                printImg.src = overrideSrc;
+            } else {
+                doPrint();
+            }
+        };
 
         // Run Init
         init();

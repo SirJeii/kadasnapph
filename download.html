@@ -223,13 +223,13 @@
 
         <!-- RESULT SECTION -->
         <div id="result-section" class="hidden">
-            <!-- Media Switcher Tabs (Shown when Animated GIF is available) -->
+            <!-- Media Switcher Tabs (Shown when Live Video / GIF is available) -->
             <div id="media-tabs" class="media-tab-group hidden" role="tablist">
                 <button type="button" id="tab-photo" class="media-tab-btn active" role="tab" aria-selected="true">
                     <i data-lucide="image" style="width: 17px; height: 17px;"></i> Photo Print
                 </button>
                 <button type="button" id="tab-gif" class="media-tab-btn" role="tab" aria-selected="false">
-                    <i data-lucide="film" style="width: 17px; height: 17px;"></i> Animated GIF
+                    <i data-lucide="film" style="width: 17px; height: 17px;"></i> <span id="tab-video-label">Live Video</span>
                 </button>
             </div>
 
@@ -237,12 +237,16 @@
                 <img id="photo-preview" src="" alt="Photobooth Collage" class="photo-preview">
                 <img id="gif-preview" src="" alt="Photobooth Animated GIF" class="photo-preview hidden">
                 <video id="gif-video-preview" autoplay loop muted playsinline controls class="photo-preview hidden"></video>
+                <div id="video-loading-placeholder" class="py-5 text-white-50 hidden">
+                    <div class="spinner-border spinner-border-sm text-warning me-2" role="status"></div>
+                    <span class="small fw-semibold">Loading HD Video...</span>
+                </div>
             </div>
 
             <div class="alert alert-info py-2 px-3 mb-4 text-start small border-secondary bg-dark text-white-50 d-flex gap-2">
                 <i data-lucide="info" class="text-warning flex-shrink-0" style="width: 18px; height: 18px;"></i>
                 <div>
-                    <strong>iPhone / Mobile tip:</strong> Tap the download button to open or save, or press &amp; hold the photo above &rarr; <em>Save to Photos</em>.
+                    <strong>iPhone / Mobile tip:</strong> Tap Download to save directly to Photos/Gallery, or press &amp; hold the photo above &rarr; <em>Save to Photos</em>.
                 </div>
             </div>
 
@@ -254,7 +258,7 @@
                 </button>
 
                 <button type="button" id="btn-download-gif" class="btn btn-outline-warning py-3 fw-bold rounded-4 d-flex align-items-center justify-content-center gap-2 hidden">
-                    <i data-lucide="film" style="width: 22px; height: 22px;"></i> Download Animated GIF
+                    <i data-lucide="film" style="width: 22px; height: 22px;"></i> <span id="btn-video-dl-label">Download Live Video (MP4)</span>
                 </button>
 
                 <button type="button" id="btn-back" class="btn btn-outline-light py-2 fs-6">
@@ -297,21 +301,30 @@
         const photoPreview = document.getElementById('photo-preview');
         const gifPreview = document.getElementById('gif-preview');
         const gifVideoPreview = document.getElementById('gif-video-preview');
+        const videoLoadingPlaceholder = document.getElementById('video-loading-placeholder');
         const mediaTabs = document.getElementById('media-tabs');
         const tabPhoto = document.getElementById('tab-photo');
         const tabGif = document.getElementById('tab-gif');
+        const tabVideoLabel = document.getElementById('tab-video-label');
         const btnDownload = document.getElementById('btn-download');
         const btnDownloadGif = document.getElementById('btn-download-gif');
+        const btnVideoDlLabel = document.getElementById('btn-video-dl-label');
         const btnBack = document.getElementById('btn-back');
         const downloadFeedback = document.getElementById('download-feedback');
 
         let activeImageUrl = null;
         let activeGifUrl = null;
         let activePhotoBlob = null;
+        let activePhotoFile = null;
         let activePhotoObjectUrl = null;
         let activeGifBlob = null;
+        let activeGifFile = null;
         let activeGifObjectUrl = null;
         let activeGifIsVideo = false;
+        let activeVideoExt = 'mp4';
+        let activeVideoMime = 'video/mp4';
+        let activeVideoLoading = false;
+        let activeSearchToken = 0;
 
         function dataUrlToBlob(dataUrl) {
             const parts = dataUrl.split(',');
@@ -333,7 +346,10 @@
             activePhotoObjectUrl = null;
             activeGifObjectUrl = null;
             activePhotoBlob = null;
+            activePhotoFile = null;
             activeGifBlob = null;
+            activeGifFile = null;
+            activeVideoLoading = false;
         }
 
         function showDownloadFeedback(msg) {
@@ -351,22 +367,31 @@
         }
 
         function setActiveMediaTab(mode) {
-            const isGif = mode === 'gif' && !!activeGifUrl;
-            tabPhoto.classList.toggle('active', !isGif);
-            tabGif.classList.toggle('active', isGif);
-            tabPhoto.setAttribute('aria-selected', String(!isGif));
-            tabGif.setAttribute('aria-selected', String(isGif));
-            photoPreview.classList.toggle('hidden', isGif);
+            const hasSecondMedia = activeVideoLoading || !!activeGifBlob || !!activeGifUrl;
+            const isSecond = mode === 'gif' && hasSecondMedia;
+            tabPhoto.classList.toggle('active', !isSecond);
+            tabGif.classList.toggle('active', isSecond);
+            tabPhoto.setAttribute('aria-selected', String(!isSecond));
+            tabGif.setAttribute('aria-selected', String(isSecond));
+            photoPreview.classList.toggle('hidden', isSecond);
 
-            if (isGif) {
-                gifPreview.classList.toggle('hidden', activeGifIsVideo);
-                gifVideoPreview.classList.toggle('hidden', !activeGifIsVideo);
-                if (activeGifIsVideo) {
-                    gifVideoPreview.play().catch(() => {});
+            if (isSecond) {
+                if (activeVideoLoading) {
+                    gifPreview.classList.add('hidden');
+                    gifVideoPreview.classList.add('hidden');
+                    if (videoLoadingPlaceholder) videoLoadingPlaceholder.classList.remove('hidden');
+                } else {
+                    if (videoLoadingPlaceholder) videoLoadingPlaceholder.classList.add('hidden');
+                    gifPreview.classList.toggle('hidden', activeGifIsVideo);
+                    gifVideoPreview.classList.toggle('hidden', !activeGifIsVideo);
+                    if (activeGifIsVideo) {
+                        gifVideoPreview.play().catch(() => {});
+                    }
                 }
             } else {
                 gifPreview.classList.add('hidden');
                 gifVideoPreview.classList.add('hidden');
+                if (videoLoadingPlaceholder) videoLoadingPlaceholder.classList.add('hidden');
                 gifVideoPreview.pause();
             }
         }
@@ -402,11 +427,13 @@
         };
 
         async function triggerSearch(code) {
+            const token = ++activeSearchToken;
             hideError();
             showLoading();
 
             try {
                 const docSnap = await getDoc(doc(db, "photos", code));
+                if (token !== activeSearchToken) return;
 
                 if (docSnap.exists()) {
                     revokeMediaObjectUrls();
@@ -415,79 +442,147 @@
                     const data = docSnap.data();
                     activeImageUrl = data.imageUrl || null;
                     activeGifUrl = data.gifUrl || null;
+                    activeVideoMime = data.videoMimeType || (isVideoMediaUrl(activeGifUrl) ? 'video/mp4' : 'image/gif');
+                    activeVideoExt = data.videoExt || (activeVideoMime.includes('webm') ? 'webm' : (activeVideoMime.includes('mp4') ? 'mp4' : 'gif'));
+                    activeGifIsVideo = activeVideoMime.startsWith('video/') || isVideoMediaUrl(activeGifUrl);
 
-                    // Prepare local Photo Blob (for Download button) + use data URL on <img> so iPhone long-press "Save to Photos" works
+                    // Pre-build local Photo Blob & File immediately for instant 1-tap download
                     if (data.imageData) {
                         activePhotoBlob = dataUrlToBlob(data.imageData);
+                        activePhotoFile = new File([activePhotoBlob], `kadasnap-${code}.jpg`, { type: 'image/jpeg' });
                         activePhotoObjectUrl = data.imageData;
                     }
 
-                    // Load lossless HD GIF directly from chunks (or legacy single _gif doc) so it stays a sharp .gif (never blurry .mp4)
-                    let directGifDataUrl = null;
-                    if (data.gifChunks && data.gifChunks > 0) {
-                        try {
-                            const chunkSnaps = await Promise.all(
-                                Array.from({ length: data.gifChunks }, (_, idx) =>
-                                    getDoc(doc(db, "photos", `${code}_gif_${idx}`))
-                                )
-                            );
-                            if (chunkSnaps.every(s => s.exists() && s.data().chunk)) {
-                                directGifDataUrl = chunkSnaps.map(s => s.data().chunk).join('');
-                            }
-                        } catch (chunkErr) {
-                            console.warn("Could not reassemble HD GIF chunks:", chunkErr);
-                        }
-                    } else if (data.hasGifDoc) {
-                        const legacySnap = await getDoc(doc(db, "photos", `${code}_gif`)).catch(() => null);
-                        if (legacySnap && legacySnap.exists() && legacySnap.data().gifData) {
-                            directGifDataUrl = legacySnap.data().gifData;
-                        }
-                    }
+                    const hasChunkedMedia = !!(data.gifChunks && data.gifChunks > 0) || !!data.hasGifDoc;
+                    const hasAnySecondMedia = hasChunkedMedia || !!activeGifUrl;
 
-                    // Prepare local GIF Blob (for Download button) + use data URL on <img>
-                    if (directGifDataUrl) {
-                        activeGifBlob = dataUrlToBlob(directGifDataUrl);
-                        activeGifObjectUrl = directGifDataUrl;
-                        activeGifIsVideo = false;
-                        gifVideoPreview.removeAttribute('src');
-                        gifPreview.src = directGifDataUrl;
+                    if (tabVideoLabel) tabVideoLabel.textContent = activeGifIsVideo ? 'Live Video' : 'Animated GIF';
+
+                    if (hasAnySecondMedia) {
                         mediaTabs.classList.remove('hidden');
                         btnDownloadGif.classList.remove('hidden');
-                    } else if (activeGifUrl) {
-                        activeGifIsVideo = isVideoMediaUrl(activeGifUrl);
-                        if (activeGifIsVideo) {
-                            gifPreview.removeAttribute('src');
-                            gifVideoPreview.src = activeGifUrl;
-                            gifVideoPreview.load();
+                        if (hasChunkedMedia) {
+                            activeVideoLoading = true;
+                            btnDownloadGif.disabled = true;
+                            if (btnVideoDlLabel) btnVideoDlLabel.textContent = `Loading HD ${activeGifIsVideo ? 'Video' : 'GIF'}...`;
                         } else {
-                            gifVideoPreview.removeAttribute('src');
-                            gifPreview.src = activeGifUrl;
+                            activeVideoLoading = false;
+                            btnDownloadGif.disabled = false;
+                            if (btnVideoDlLabel) btnVideoDlLabel.textContent = activeGifIsVideo
+                                ? `Download Live Video (${activeVideoExt.toUpperCase()})`
+                                : 'Download Animated GIF';
+                            if (activeGifIsVideo) {
+                                gifPreview.removeAttribute('src');
+                                gifVideoPreview.src = activeGifUrl;
+                                gifVideoPreview.load();
+                            } else {
+                                gifVideoPreview.removeAttribute('src');
+                                gifPreview.src = activeGifUrl;
+                            }
                         }
-                        mediaTabs.classList.remove('hidden');
-                        btnDownloadGif.classList.remove('hidden');
                     } else {
-                        activeGifIsVideo = false;
-                        gifPreview.removeAttribute('src');
-                        gifVideoPreview.removeAttribute('src');
                         mediaTabs.classList.add('hidden');
                         btnDownloadGif.classList.add('hidden');
+                        gifPreview.removeAttribute('src');
+                        gifVideoPreview.removeAttribute('src');
                     }
+
                     setActiveMediaTab('photo');
 
-                    // Display image
+                    // Display Photo IMMEDIATELY without waiting for video chunks!
                     photoPreview.src = activePhotoObjectUrl || activeImageUrl;
-
                     photoPreview.onload = () => {
                         hideLoading();
                         showResult();
                     };
-
                     photoPreview.onerror = () => {
                         hideLoading();
                         showError("Failed to display the image.");
                         showResult();
                     };
 
+                    // Load HD Video / GIF chunks in the background so Photo is instant!
+                    if (hasChunkedMedia) {
+                        (async () => {
+                            try {
+                                let directDataUrl = null;
+                                if (data.gifChunks && data.gifChunks > 0) {
+                                    const chunkSnaps = await Promise.all(
+                                        Array.from({ length: data.gifChunks }, (_, idx) =>
+                                            getDoc(doc(db, "photos", `${code}_gif_${idx}`))
+                                        )
+                                    );
+                                    if (token !== activeSearchToken) return;
+                                    if (chunkSnaps.every(s => s.exists() && s.data().chunk)) {
+                                        directDataUrl = chunkSnaps.map(s => s.data().chunk).join('');
+                                    }
+                                } else if (data.hasGifDoc) {
+                                    const legacySnap = await getDoc(doc(db, "photos", `${code}_gif`)).catch(() => null);
+                                    if (token !== activeSearchToken) return;
+                                    if (legacySnap && legacySnap.exists() && legacySnap.data().gifData) {
+                                        directDataUrl = legacySnap.data().gifData;
+                                    }
+                                }
+
+                                if (token !== activeSearchToken) return;
+                                activeVideoLoading = false;
+                                btnDownloadGif.disabled = false;
+
+                                if (directDataUrl) {
+                                    activeGifBlob = dataUrlToBlob(directDataUrl);
+                                    const detectedMime = activeGifBlob.type || activeVideoMime;
+                                    activeVideoMime = detectedMime;
+                                    activeGifIsVideo = detectedMime.startsWith('video/');
+                                    activeVideoExt = detectedMime.includes('webm') ? 'webm' : (activeGifIsVideo ? 'mp4' : 'gif');
+                                    activeGifFile = new File([activeGifBlob], `kadasnap-${code}.${activeVideoExt}`, { type: activeVideoMime });
+
+                                    if (activeGifIsVideo) {
+                                        activeGifObjectUrl = URL.createObjectURL(activeGifBlob);
+                                        gifPreview.removeAttribute('src');
+                                        gifVideoPreview.src = activeGifObjectUrl;
+                                        gifVideoPreview.load();
+                                    } else {
+                                        activeGifObjectUrl = directDataUrl;
+                                        gifVideoPreview.removeAttribute('src');
+                                        gifPreview.src = directDataUrl;
+                                    }
+                                } else if (activeGifUrl) {
+                                    activeGifIsVideo = isVideoMediaUrl(activeGifUrl);
+                                    if (activeGifIsVideo) {
+                                        gifPreview.removeAttribute('src');
+                                        gifVideoPreview.src = activeGifUrl;
+                                        gifVideoPreview.load();
+                                    } else {
+                                        gifVideoPreview.removeAttribute('src');
+                                        gifPreview.src = activeGifUrl;
+                                    }
+                                }
+
+                                if (tabVideoLabel) tabVideoLabel.textContent = activeGifIsVideo ? 'Live Video' : 'Animated GIF';
+                                if (btnVideoDlLabel) btnVideoDlLabel.textContent = activeGifIsVideo
+                                    ? `Download Live Video (${activeVideoExt.toUpperCase()})`
+                                    : 'Download Animated GIF';
+
+                                // Refresh active tab if user already switched to Live Video while loading
+                                if (tabGif.classList.contains('active')) {
+                                    setActiveMediaTab('gif');
+                                }
+                            } catch (chunkErr) {
+                                console.warn("Background HD video load failed:", chunkErr);
+                                if (token !== activeSearchToken) return;
+                                activeVideoLoading = false;
+                                btnDownloadGif.disabled = false;
+                                if (activeGifUrl) {
+                                    activeGifIsVideo = isVideoMediaUrl(activeGifUrl);
+                                    if (activeGifIsVideo) gifVideoPreview.src = activeGifUrl;
+                                    else gifPreview.src = activeGifUrl;
+                                }
+                                if (btnVideoDlLabel) btnVideoDlLabel.textContent = activeGifIsVideo
+                                    ? `Download Live Video (${activeVideoExt.toUpperCase()})`
+                                    : 'Download Animated GIF';
+                            }
+                        })();
+                    }
                 } else {
                     hideLoading();
                     showError("Photo code not found. It might have expired or been entered incorrectly.");
@@ -499,12 +594,23 @@
             }
         }
 
-        // In-page Save / Download (NO new tab! Uses iOS/Android native Share-to-Photos or direct Blob download)
-        async function triggerInPageDownload(blob, fallbackUrl, filename, mimeType) {
+        // Fast In-Page Save / Download (NO new tab! Uses pre-built File for instant iOS Share-to-Photos or direct Blob download)
+        async function triggerInPageDownload(preBuiltFile, blob, fallbackUrl, filename, mimeType) {
             hideDownloadFeedback();
-            let fileBlob = blob;
 
-            // If no local blob (older code), try fetching without opening a new tab
+            const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+            if (isMobile && preBuiltFile && navigator.share && navigator.canShare) {
+                try {
+                    if (navigator.canShare({ files: [preBuiltFile] })) {
+                        await navigator.share({ files: [preBuiltFile], title: 'KadaSnap' });
+                        return;
+                    }
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                }
+            }
+
+            let fileBlob = blob;
             if (!fileBlob && fallbackUrl) {
                 try {
                     const res = await fetch(fallbackUrl);
@@ -515,12 +621,10 @@
             }
 
             if (!fileBlob) {
-                showDownloadFeedback("Press & hold the photo or GIF above, then tap 'Save to Photos' to save it directly on your phone.");
+                showDownloadFeedback("Press & hold the photo above, then tap 'Save to Photos' to save it on your phone.");
                 return;
             }
 
-            // On iPhone / mobile browsers that support native file sharing, open native Save-to-Photos sheet (no new tab!)
-            const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
             if (isMobile && navigator.share && navigator.canShare) {
                 try {
                     const file = new File([fileBlob], filename, { type: mimeType || fileBlob.type });
@@ -529,11 +633,11 @@
                         return;
                     }
                 } catch (err) {
-                    if (err && err.name === 'AbortError') return; // User closed share sheet
+                    if (err && err.name === 'AbortError') return;
                 }
             }
 
-            // Direct in-page Blob download (works on Desktop & Android without opening a new tab)
+            // Direct in-page Blob download (instant on Desktop & Android, zero new tab)
             const blobUrl = URL.createObjectURL(fileBlob);
             const link = document.createElement('a');
             link.href = blobUrl;
@@ -546,14 +650,12 @@
 
         btnDownload.onclick = () => {
             const cleanCode = codeInput.value.trim() || 'photo';
-            triggerInPageDownload(activePhotoBlob, activeImageUrl, `kadasnap-${cleanCode}.jpg`, 'image/jpeg');
+            triggerInPageDownload(activePhotoFile, activePhotoBlob, activeImageUrl, `kadasnap-${cleanCode}.jpg`, 'image/jpeg');
         };
 
         btnDownloadGif.onclick = () => {
-            const cleanCode = codeInput.value.trim() || 'animation';
-            const ext = activeGifIsVideo ? 'mp4' : 'gif';
-            const mime = activeGifIsVideo ? 'video/mp4' : 'image/gif';
-            triggerInPageDownload(activeGifBlob, activeGifUrl, `kadasnap-${cleanCode}.${ext}`, mime);
+            const cleanCode = codeInput.value.trim() || 'video';
+            triggerInPageDownload(activeGifFile, activeGifBlob, activeGifUrl, `kadasnap-${cleanCode}.${activeVideoExt}`, activeVideoMime);
         };
 
         // Back button

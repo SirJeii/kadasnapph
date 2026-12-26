@@ -417,6 +417,198 @@
             background-color: rgba(255, 193, 7, 0.1);
         }
 
+        /* Guest Pre-Capture Modern Coverflow Carousel */
+        .guest-carousel-stage {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 50% 45%, rgba(255, 193, 7, 0.14) 0%, rgba(15, 23, 42, 0.96) 58%, #070b14 100%);
+            touch-action: pan-y;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .guest-carousel-track {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 1200px;
+        }
+
+        .guest-carousel-slide {
+            position: absolute;
+            width: min(360px, 76vw);
+            max-height: 88%;
+            background: rgba(15, 23, 42, 0.92);
+            border: 2px solid rgba(148, 163, 184, 0.25);
+            border-radius: 24px;
+            padding: 18px;
+            cursor: pointer;
+            transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease, border-color 0.25s ease, box-shadow 0.32s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            backdrop-filter: blur(12px);
+            will-change: transform, opacity;
+        }
+
+        .guest-carousel-slide.is-active {
+            border-color: #ffc107;
+            box-shadow: 0 0 0 4px rgba(255, 193, 7, 0.22), 0 28px 65px rgba(0, 0, 0, 0.78);
+            z-index: 20;
+            opacity: 1;
+            cursor: default;
+        }
+
+        .guest-carousel-slide.is-prev,
+        .guest-carousel-slide.is-next {
+            z-index: 12;
+            opacity: 0.58;
+            filter: brightness(0.8);
+        }
+
+        .guest-carousel-slide.is-prev:hover,
+        .guest-carousel-slide.is-next:hover {
+            opacity: 0.85;
+            border-color: rgba(255, 193, 7, 0.6);
+        }
+
+        .guest-carousel-slide.is-far {
+            z-index: 5;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .guest-carousel-thumb-box {
+            width: 100%;
+            height: clamp(210px, 38vh, 330px);
+            background: rgba(2, 6, 23, 0.9);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            padding: 10px;
+            margin-bottom: 14px;
+        }
+
+        .guest-carousel-nav-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 30;
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            background: rgba(15, 23, 42, 0.82);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(8px);
+            transition: all 0.2s ease;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+
+        .guest-carousel-nav-btn:hover {
+            background: #ffc107;
+            border-color: #ffc107;
+            color: #0f172a;
+            transform: translateY(-50%) scale(1.08);
+        }
+
+        .guest-carousel-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.28);
+            border: none;
+            padding: 0;
+            transition: all 0.25s ease;
+            cursor: pointer;
+        }
+
+        .guest-carousel-dot.active {
+            width: 30px;
+            background: #ffc107;
+        }
+
+        /* Admin Guest Template Manager Card */
+        .admin-tpl-pick-card {
+            background: #161e2e;
+            border: 2px solid #2b354d;
+            border-radius: 14px;
+            padding: 12px;
+            transition: border-color 0.2s, background-color 0.2s;
+            height: 100%;
+        }
+
+        .admin-tpl-pick-card.enabled {
+            border-color: #ffc107;
+            background: rgba(255, 193, 7, 0.08);
+        }
+
+        /* DSLR Live Capture Framing Guide Overlay */
+        .capture-frame-guide-wrap {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .capture-frame-guide-box {
+            position: relative;
+            border: 2px dashed rgba(255, 255, 255, 0.85);
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5);
+            transition: width 0.28s ease, height 0.28s ease;
+            box-sizing: border-box;
+        }
+
+        .capture-guide-corner {
+            position: absolute;
+            width: 26px;
+            height: 26px;
+            border-color: #ffc107;
+            border-style: solid;
+            pointer-events: none;
+        }
+        .capture-guide-corner.tl { top: -2px; left: -2px; border-width: 4px 0 0 4px; border-top-left-radius: 6px; }
+        .capture-guide-corner.tr { top: -2px; right: -2px; border-width: 4px 4px 0 0; border-top-right-radius: 6px; }
+        .capture-guide-corner.bl { bottom: -2px; left: -2px; border-width: 0 0 4px 4px; border-bottom-left-radius: 6px; }
+        .capture-guide-corner.br { bottom: -2px; right: -2px; border-width: 0 4px 4px 0; border-bottom-right-radius: 6px; }
+
+        .capture-guide-label {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.78);
+            color: #fde68a;
+            border: 1px solid rgba(255, 193, 7, 0.45);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            padding: 3px 12px;
+            border-radius: 999px;
+            white-space: nowrap;
+            backdrop-filter: blur(4px);
+        }
+
         /* Color Swatch Button */
         .color-swatch-btn {
             width: 32px;
@@ -744,6 +936,24 @@
                             </div>
                         </div>
 
+                        <!-- Guest Pre-Capture Template Picker Option + Admin Manager -->
+                        <div class="p-3 bg-black bg-opacity-40 rounded-3 border border-secondary mt-2 mb-1">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="guest-template-picker-toggle" checked>
+                                    <label class="form-check-label text-white small fw-semibold" for="guest-template-picker-toggle">
+                                        Guest Template Carousel Before Capture
+                                    </label>
+                                </div>
+                                <button type="button" id="btn-manage-guest-templates"
+                                    class="btn btn-sm btn-outline-warning fw-bold d-flex align-items-center gap-1">
+                                    <i data-lucide="sliders" style="width: 14px; height: 14px;"></i>
+                                    <span>Manage Designs</span>
+                                    <span class="badge bg-warning text-dark ms-1" id="guest-enabled-count-badge">7</span>
+                                </button>
+                            </div>
+                        </div>
+
                         <!-- Big Launch Button -->
                         <div class="mt-3">
                             <button id="btn-launch"
@@ -778,21 +988,121 @@
         </div>
     </div>
 
+    <!-- VIEW: GUEST TEMPLATE SELECTOR (MODERN CAROUSEL BEFORE CAPTURE) -->
+    <div id="view-select-template"
+        class="hidden position-fixed top-0 start-0 w-100 h-100 bg-dark z-3 d-flex flex-column overflow-hidden">
+        <!-- Top Header -->
+        <div class="px-4 py-3 border-bottom border-secondary bg-black bg-opacity-75 d-flex align-items-center justify-content-between flex-shrink-0">
+            <button id="btn-back-to-attract" class="btn btn-outline-light rounded-pill px-4 py-2 fw-semibold d-flex align-items-center gap-2">
+                <i data-lucide="arrow-left" style="width: 20px; height: 20px;"></i> Back
+            </button>
+            <div class="text-center">
+                <h2 class="fw-bold text-warning mb-0 font-heading">Choose Your Layout</h2>
+                <div class="text-white-50 small">Swipe or tap arrows to pick a design</div>
+            </div>
+            <div class="badge bg-secondary bg-opacity-50 border border-secondary px-3 py-2 font-monospace" id="guest-carousel-counter">1 / 1</div>
+        </div>
+
+        <!-- Center Coverflow Carousel Stage -->
+        <div class="guest-carousel-stage" id="guest-carousel-stage">
+            <button type="button" id="btn-guest-carousel-prev" class="guest-carousel-nav-btn start-0 ms-3 ms-md-5" aria-label="Previous template">
+                <i data-lucide="chevron-left" style="width: 30px; height: 30px;"></i>
+            </button>
+
+            <div class="guest-carousel-track" id="guest-carousel-track">
+                <!-- Slides injected via JS -->
+            </div>
+
+            <button type="button" id="btn-guest-carousel-next" class="guest-carousel-nav-btn end-0 me-3 me-md-5" aria-label="Next template">
+                <i data-lucide="chevron-right" style="width: 30px; height: 30px;"></i>
+            </button>
+        </div>
+
+        <!-- Bottom Sticky Dots & Confirm Bar -->
+        <div class="px-4 py-3 border-top border-secondary bg-black bg-opacity-75 d-flex flex-column align-items-center justify-content-center gap-3 flex-shrink-0">
+            <div id="guest-carousel-dots" class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
+                <!-- Dots injected via JS -->
+            </div>
+            <button id="btn-confirm-guest-template"
+                class="btn btn-warning btn-lg rounded-pill px-5 py-3 fs-3 fw-bold shadow-lg d-flex align-items-center gap-3 text-dark">
+                <i data-lucide="camera" style="width: 30px; height: 30px;"></i>
+                <span id="guest-start-capture-label">Start Capture</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ADMIN MODAL: MANAGE ALLOWED GUEST TEMPLATES & IMPORT MULTIPLE JSON DESIGNS -->
+    <div class="modal fade" id="guestTemplatesModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
+            <div class="modal-content bg-dark text-white border-secondary shadow-lg">
+                <div class="modal-header border-secondary bg-black bg-opacity-50 py-3">
+                    <div>
+                        <h5 class="modal-title fw-bold text-warning d-flex align-items-center gap-2 font-heading mb-0">
+                            <i data-lucide="layout-grid"></i> Manage Guest Template Selections
+                        </h5>
+                        <div class="small text-white-50">Choose which designs appear in the guest carousel, or import multiple JSON templates.</div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <!-- Action Toolbar -->
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4 p-3 rounded-3 bg-black bg-opacity-50 border border-secondary">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <input type="file" id="guest-multi-json-upload" accept=".json" multiple class="d-none">
+                            <label for="guest-multi-json-upload" class="btn btn-warning fw-bold d-flex align-items-center gap-2 mb-0 cursor-pointer text-dark">
+                                <i data-lucide="upload" style="width: 18px; height: 18px;"></i> Import Multiple JSON Designs
+                            </label>
+                            <button type="button" id="btn-add-current-to-guest-list" class="btn btn-outline-info btn-sm d-flex align-items-center gap-1 py-2">
+                                <i data-lucide="plus-circle" style="width: 16px; height: 16px;"></i> Save Current Studio Design
+                            </button>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" id="btn-guest-tpl-select-all" class="btn btn-outline-light btn-sm">Select All</button>
+                            <button type="button" id="btn-guest-tpl-only-default" class="btn btn-outline-secondary btn-sm text-white">Default Only</button>
+                        </div>
+                    </div>
+
+                    <!-- Templates Checklist Grid -->
+                    <div id="admin-guest-templates-grid" class="row g-3">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary bg-black bg-opacity-50 d-flex justify-content-between">
+                    <span class="small text-white-50" id="admin-guest-tpl-summary">0 designs enabled for guests</span>
+                    <button type="button" class="btn btn-success fw-bold px-4" data-bs-dismiss="modal">
+                        <i data-lucide="check" class="me-1"></i> Done
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- VIEW: CAPTURE (COUNTDOWN & FLASH) -->
     <div id="view-capture"
         class="hidden position-fixed top-0 start-0 w-100 h-100 bg-black z-3 d-flex flex-column align-items-center justify-content-center p-2 p-md-3">
-        <div class="position-relative w-100 border border-3 border-secondary rounded-4 overflow-hidden shadow-lg"
-            style="max-width: 1440px; width: 95vw; height: 82vh; max-height: calc(100vh - 90px); aspect-ratio: 3/2; background: #000;">
+        <div class="position-relative border border-3 border-secondary rounded-4 overflow-hidden shadow-lg"
+            style="width: min(95vw, calc(82vh * 1.5), 1440px); max-height: calc(100vh - 95px); aspect-ratio: 3 / 2; background: #000;">
             <video id="capture-video" autoplay playsinline muted class="w-100 h-100 object-fit-cover mirror-x"></video>
+
+            <!-- Dynamic Template Framing Guide (Matches Exact Crop of Current Shot Slot) -->
+            <div id="capture-frame-guide" class="capture-frame-guide-wrap">
+                <div id="capture-frame-guide-box" class="capture-frame-guide-box" style="width: 100%; height: 100%;">
+                    <div class="capture-guide-corner tl"></div>
+                    <div class="capture-guide-corner tr"></div>
+                    <div class="capture-guide-corner bl"></div>
+                    <div class="capture-guide-corner br"></div>
+                    <div id="capture-guide-label" class="capture-guide-label">FRAME GUIDE</div>
+                </div>
+            </div>
 
             <div id="flash-overlay" class="position-absolute top-0 start-0 w-100 h-100 bg-white hidden"
                 style="pointer-events: none; z-index: 10;"></div>
 
-            <!-- Live GIF Recording Indicator -->
+            <!-- Live Video Recording Indicator -->
             <div id="gif-rec-badge" class="position-absolute top-0 start-0 m-3 m-md-4 px-3 py-2 rounded-pill bg-danger bg-opacity-75 text-white fw-bold d-flex align-items-center gap-2 shadow hidden"
                 style="z-index: 6; pointer-events: none; backdrop-filter: blur(6px);">
                 <span class="rounded-circle bg-white animate-pulse" style="width: 10px; height: 10px; display: inline-block;"></span>
-                <span class="small tracking-wider">REC GIF</span>
+                <span class="small tracking-wider">REC VIDEO</span>
             </div>
 
             <!-- Countdown: Positioned Bottom Right with Large Impact Font -->
@@ -875,32 +1185,6 @@
                             <i data-lucide="trash"></i> Clear Stickers
                         </button>
                     </div>
-
-                    <!-- Theme Carousel Selector -->
-                    <div class="card bg-secondary bg-opacity-10 border-secondary w-100 mb-2" style="max-width: 520px;">
-                        <div class="card-body py-2 px-3">
-                            <div class="d-flex align-items-center justify-content-between bg-dark rounded-4 p-2 border border-secondary">
-                                <button id="btn-prev-style"
-                                    class="btn btn-link text-white p-0 d-flex align-items-center justify-content-center"
-                                    style="width: 40px; height: 40px;">
-                                    <i data-lucide="chevron-left" style="width: 24px; height: 24px;"></i>
-                                </button>
-
-                                <div class="text-center flex-grow-1">
-                                    <span id="current-style-name" class="fw-bold fs-5 d-block text-white mb-1">Classic White</span>
-                                    <div class="d-flex justify-content-center gap-1" id="style-dots">
-                                        <!-- Dots injected by JS -->
-                                    </div>
-                                </div>
-
-                                <button id="btn-next-style"
-                                    class="btn btn-link text-white p-0 d-flex align-items-center justify-content-center"
-                                    style="width: 40px; height: 40px;">
-                                    <i data-lucide="chevron-right" style="width: 24px; height: 24px;"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
                 </div>
 
                 <!-- Right Column: Actions & Details -->
@@ -959,7 +1243,7 @@
 
                         <button id="btn-save-gif"
                             class="btn btn-warning fw-bold py-2 d-flex align-items-center justify-content-center gap-2 shadow-sm hidden">
-                            <i data-lucide="film" style="width: 20px; height: 20px;"></i> Save Animated GIF
+                            <i data-lucide="film" style="width: 20px; height: 20px;"></i> Save Live Video (MP4)
                         </button>
 
                         <button id="btn-new-session"
@@ -2348,8 +2632,16 @@
             mirror: true,
             accountId: '',
             templateId: 'landscape-3',
-            soundMode: 'voice' // 'voice', 'beeps', 'mute'
+            soundMode: 'voice', // 'voice', 'beeps', 'mute'
+            allowGuestTemplatePicker: true,
+            enabledGuestTemplateIds: null // null = all enabled by default
         };
+
+        let operatorBaseTemplate = null;
+        let guestSelectedTemplate = null;
+        let customImportedTemplates = [];
+        let guestCarouselChoices = [];
+        let guestCarouselIndex = 0;
 
         let saveDirectoryHandle1 = null;
         let saveDirectoryHandle2 = null;
@@ -2359,6 +2651,7 @@
         const views = {
             setup: document.getElementById('view-setup'),
             attract: document.getElementById('view-attract'),
+            selectTemplate: document.getElementById('view-select-template'),
             capture: document.getElementById('view-capture'),
             review: document.getElementById('view-review'),
             processing: document.getElementById('view-processing'),
@@ -2374,10 +2667,12 @@
         // INITIALIZATION
         // -------------------------------------------------------------
         async function init() {
+            await loadExternalTemplatesJson();
             loadConfig();
             initStudioUI();
             initStickersUI();
             initReprintsUI();
+            initGuestTemplateManagerUI();
             await getCameras();
             startCamera();
             setupStyleCarousel();
@@ -2390,6 +2685,16 @@
                 config.soundMode = e.target.value;
                 saveConfig();
             };
+
+            // Guest Template Picker Toggle
+            const guestPickerToggle = document.getElementById('guest-template-picker-toggle');
+            if (guestPickerToggle) {
+                guestPickerToggle.checked = config.allowGuestTemplatePicker !== false;
+                guestPickerToggle.onchange = (e) => {
+                    config.allowGuestTemplatePicker = e.target.checked;
+                    saveConfig();
+                };
+            }
 
             // Bind Copy Code Button
             document.getElementById('btn-copy-code').onclick = () => {
@@ -2603,10 +2908,51 @@
                 document.getElementById('logo-status').classList.add('text-success');
             }
 
+            operatorBaseTemplate = JSON.parse(JSON.stringify(currentTemplate));
             captureCustomStudioBackground();
+
+            // Load Admin's Imported Multiple JSON Designs
+            try {
+                const savedImported = localStorage.getItem('pb_imported_templates');
+                if (savedImported) {
+                    const parsedImp = JSON.parse(savedImported);
+                    if (Array.isArray(parsedImp)) customImportedTemplates = parsedImp;
+                }
+            } catch (e) { console.warn('Could not load imported templates:', e); }
+        }
+
+        function saveImportedTemplates() {
+            try {
+                localStorage.setItem('pb_imported_templates', JSON.stringify(customImportedTemplates));
+            } catch (err) {
+                console.warn('Could not persist imported templates to localStorage:', err);
+            }
+        }
+
+        // Auto-load external templates.json (if placed next to index.html) for custom default designs
+        async function loadExternalTemplatesJson() {
+            if (!/^https?:/.test(window.location.protocol)) return;
+            try {
+                const res = await fetch('./templates.json', { cache: 'no-store' });
+                if (!res.ok) return;
+                const payload = await res.json();
+                const list = Array.isArray(payload)
+                    ? payload
+                    : (Array.isArray(payload?.templates) ? payload.templates : Object.values(payload || {}));
+                list.forEach((tpl, idx) => {
+                    if (tpl && Array.isArray(tpl.photoSlots) && tpl.canvasWidth && tpl.canvasHeight) {
+                        const key = tpl.id || `ext-tpl-${idx + 1}`;
+                        tpl.id = key;
+                        defaultTemplates[key] = tpl;
+                    }
+                });
+            } catch (_) {
+                // templates.json is optional; silently use built-in defaults if not present
+            }
         }
 
         function saveConfig() {
+            operatorBaseTemplate = JSON.parse(JSON.stringify(currentTemplate));
             captureCustomStudioBackground();
             try {
                 localStorage.setItem('pb_config', JSON.stringify(config));
@@ -4717,9 +5063,10 @@
         let currentSessionGifBlob = null;
         let currentSessionGifUrl = null;
         let currentSessionGifCloudUrl = null;
+        let currentSessionVideoMeta = { ext: 'mp4', mimeType: 'video/mp4' };
         let gifencModulePromise = null;
-        const GIF_SHOT_W = 900;
-        const GIF_SHOT_H = 600;
+        const GIF_SHOT_W = 640;
+        const GIF_SHOT_H = 426;
 
         function captureGifFrameFromVideo() {
             const video = document.getElementById('capture-video');
@@ -4772,10 +5119,10 @@
 
             const W = template.canvasWidth;
             const H = template.canvasHeight;
-            const maxDim = 900;
+            const maxDim = 1200;
             const scale = Math.min(maxDim / W, maxDim / H);
-            const gifW = Math.round(W * scale);
-            const gifH = Math.round(H * scale);
+            const gifW = Math.round(W * scale) & ~1; // Ensure even dimensions for H.264 MP4 encoder
+            const gifH = Math.round(H * scale) & ~1;
 
             // 1. Pre-render static background layer ONCE
             const bgCanvas = document.createElement('canvas');
@@ -4897,8 +5244,24 @@
                 ctx.restore();
             };
 
-            const compositeFrames = [];
-            for (let f = 0; f < totalFrames; f++) {
+            // Pick best supported HD MP4 / WebM MIME type (prefer H.264 MP4 for native iPhone/Android/TikTok/IG playback)
+            const pickVideoMime = () => {
+                if (typeof MediaRecorder === 'undefined') return null;
+                const candidates = [
+                    { mime: 'video/mp4;codecs=avc1.42E01E', base: 'video/mp4', ext: 'mp4' },
+                    { mime: 'video/mp4;codecs=avc1', base: 'video/mp4', ext: 'mp4' },
+                    { mime: 'video/mp4', base: 'video/mp4', ext: 'mp4' },
+                    { mime: 'video/webm;codecs=vp9', base: 'video/webm', ext: 'webm' },
+                    { mime: 'video/webm;codecs=vp8', base: 'video/webm', ext: 'webm' },
+                    { mime: 'video/webm', base: 'video/webm', ext: 'webm' }
+                ];
+                for (const c of candidates) {
+                    if (MediaRecorder.isTypeSupported(c.mime)) return c;
+                }
+                return null;
+            };
+
+            const drawCompositeAtProgress = (progress) => {
                 ctx.setTransform(1, 0, 0, 1, 0, 0);
                 ctx.clearRect(0, 0, gifW, gifH);
                 ctx.drawImage(bgCanvas, 0, 0);
@@ -4909,7 +5272,7 @@
                     const slot = template.photoSlots[i];
                     const clip = shotGifFrames[slot.shotIndex] || [];
                     const clipIdx = clip.length > 0
-                        ? Math.min(clip.length - 1, Math.floor((f / totalFrames) * clip.length))
+                        ? Math.min(clip.length - 1, Math.floor(progress * clip.length))
                         : 0;
                     const frameImg = clip.length > 0 ? clip[clipIdx] : fallbackImgs[i];
                     drawSlotFrame(slot, frameImg, 0);
@@ -4920,9 +5283,67 @@
                 ctx.restore();
 
                 ctx.drawImage(topCanvas, 0, 0);
-                compositeFrames.push(ctx.getImageData(0, 0, gifW, gifH).data);
+            };
+
+            const chosenMime = pickVideoMime();
+            if (chosenMime && typeof compCanvas.captureStream === 'function') {
+                currentSessionVideoMeta = { ext: chosenMime.ext, mimeType: chosenMime.base };
+                // Draw initial frame before starting captureStream
+                drawCompositeAtProgress(0);
+
+                const stream = compCanvas.captureStream(24);
+                const chunks = [];
+                const recorder = new MediaRecorder(stream, {
+                    mimeType: chosenMime.mime,
+                    videoBitsPerSecond: 3200000
+                });
+
+                const recordedBlob = await new Promise((resolve, reject) => {
+                    recorder.ondataavailable = (ev) => {
+                        if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+                    };
+                    recorder.onerror = (ev) => reject(ev.error || new Error('Video recording failed'));
+                    recorder.onstop = () => {
+                        stream.getTracks().forEach(t => t.stop());
+                        resolve(new Blob(chunks, { type: chosenMime.base }));
+                    };
+
+                    const boomerangCycles = 5;
+                    const cycleMs = 1800; // 0.9s forward + 0.9s reverse per cycle
+                    const durationMs = boomerangCycles * cycleMs; // 9.0s total (5x Boomerang!)
+                    const startTs = performance.now();
+                    recorder.start(250);
+
+                    const step = (now) => {
+                        const elapsed = now - startTs;
+                        if (elapsed < durationMs) {
+                            const cyclePos = (elapsed % cycleMs) / cycleMs;
+                            const boomerangProgress = cyclePos < 0.5
+                                ? (cyclePos * 2)
+                                : (1 - (cyclePos - 0.5) * 2);
+                            drawCompositeAtProgress(Math.min(0.9999, Math.max(0, boomerangProgress)));
+                            requestAnimationFrame(step);
+                        } else {
+                            drawCompositeAtProgress(0);
+                            setTimeout(() => {
+                                if (recorder.state !== 'inactive') recorder.stop();
+                            }, 120);
+                        }
+                    };
+                    requestAnimationFrame(step);
+                });
+
+                return recordedBlob;
             }
 
+            // Fallback to GIF only if MediaRecorder is unavailable
+            currentSessionVideoMeta = { ext: 'gif', mimeType: 'image/gif' };
+            const fallbackFramesCount = Math.min(14, rawMaxFrames);
+            const compositeFrames = [];
+            for (let f = 0; f < fallbackFramesCount; f++) {
+                drawCompositeAtProgress(f / fallbackFramesCount);
+                compositeFrames.push(ctx.getImageData(0, 0, gifW, gifH).data);
+            }
             return encodeSessionGif(compositeFrames, gifW, gifH, 160);
         }
 
@@ -4959,7 +5380,7 @@
                 if (frame) shotGifFrames[shotIndex].push(frame);
             };
             grab();
-            activeGifRecordTimer = setInterval(grab, 250);
+            activeGifRecordTimer = setInterval(grab, 100);
         }
 
         function stopGifRecordingForShot(shotIndex = null) {
@@ -5114,7 +5535,7 @@
             return encodeGifFallback(frames, width, height, delayMs);
         }
 
-        document.getElementById('btn-start').onclick = () => {
+        function startCaptureSession() {
             photos = [];
             shotGifFrames = [];
             currentSessionGifBlob = null;
@@ -5129,6 +5550,460 @@
             renderPlacedStickers();
             SoundFX.beep(660, 'sine', 0.1);
             runSequence(1);
+        }
+
+        function buildAllAdminTemplateEntries() {
+            const baseTpl = operatorBaseTemplate
+                ? JSON.parse(JSON.stringify(operatorBaseTemplate))
+                : JSON.parse(JSON.stringify(currentTemplate));
+
+            const entries = [{
+                key: 'event-default',
+                badge: '★ Event Default',
+                source: 'default',
+                template: baseTpl
+            }];
+
+            // Admin's imported / saved custom designs
+            customImportedTemplates.forEach((impTpl, idx) => {
+                if (!impTpl || !Array.isArray(impTpl.photoSlots)) return;
+                const key = impTpl.id || `imported-${idx}`;
+                entries.push({
+                    key,
+                    badge: 'Imported Design',
+                    source: 'imported',
+                    template: JSON.parse(JSON.stringify(impTpl))
+                });
+            });
+
+            // Built-in & external templates.json designs
+            Object.keys(defaultTemplates).forEach(key => {
+                const raw = defaultTemplates[key];
+                if (!raw || !Array.isArray(raw.photoSlots)) return;
+                const tpl = JSON.parse(JSON.stringify(raw));
+                const preservedLogo = (baseTpl.logo && baseTpl.logo.imageUrl) || config.logo;
+                if (preservedLogo && tpl.logo && !tpl.logo.imageUrl) tpl.logo.imageUrl = preservedLogo;
+                if (config.text && config.text !== "SUMMER BASH 2025" && tpl.texts && tpl.texts[0]) {
+                    tpl.texts[0].text = config.text;
+                }
+                entries.push({
+                    key,
+                    badge: tpl.isDoubleStrip ? '2×6 Strip' : '4×6 Print',
+                    source: 'preset',
+                    template: tpl
+                });
+            });
+
+            return entries;
+        }
+
+        function isGuestTemplateEnabled(key) {
+            if (!Array.isArray(config.enabledGuestTemplateIds)) {
+                // By default enable Event Default, all imported designs, and the 6 standard layouts
+                const defaultOn = new Set(['event-default', 'strip-4', 'strip-3', 'landscape-3', 'landscape-4', 'portrait-3', 'single-1']);
+                if (defaultOn.has(key)) return true;
+                if (customImportedTemplates.some(t => t.id === key)) return true;
+                return false;
+            }
+            return config.enabledGuestTemplateIds.includes(key);
+        }
+
+        function getEnabledGuestTemplateChoices() {
+            const all = buildAllAdminTemplateEntries();
+            const enabled = all.filter(entry => isGuestTemplateEnabled(entry.key));
+            return enabled.length > 0 ? enabled : [all[0]];
+        }
+
+        function updateGuestEnabledBadge() {
+            const count = getEnabledGuestTemplateChoices().length;
+            const badge = document.getElementById('guest-enabled-count-badge');
+            if (badge) badge.innerText = count;
+            const summary = document.getElementById('admin-guest-tpl-summary');
+            if (summary) summary.innerText = `${count} design${count === 1 ? '' : 's'} enabled for guests`;
+        }
+
+        function renderAdminGuestTemplatesGrid() {
+            const grid = document.getElementById('admin-guest-templates-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            const allEntries = buildAllAdminTemplateEntries();
+            if (!Array.isArray(config.enabledGuestTemplateIds)) {
+                config.enabledGuestTemplateIds = allEntries.filter(e => isGuestTemplateEnabled(e.key)).map(e => e.key);
+            }
+
+            allEntries.forEach(entry => {
+                const tpl = entry.template;
+                const enabled = config.enabledGuestTemplateIds.includes(entry.key);
+                const shots = Math.max(...tpl.photoSlots.map(s => (s.shotIndex ?? 0) + 1), tpl.photoSlots.length);
+
+                const col = document.createElement('div');
+                col.className = 'col-6 col-md-4 col-lg-3';
+
+                const card = document.createElement('div');
+                card.className = `admin-tpl-pick-card d-flex flex-column ${enabled ? 'enabled' : ''}`;
+                card.innerHTML = `
+                    <div class="d-flex align-items-center justify-content-between mb-2 gap-1">
+                        <span class="badge ${entry.source === 'default' ? 'bg-warning text-dark' : (entry.source === 'imported' ? 'bg-info text-dark' : 'bg-secondary')} small text-truncate">${entry.badge}</span>
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input admin-tpl-toggle" type="checkbox" ${enabled ? 'checked' : ''}>
+                        </div>
+                    </div>
+                    <div class="bg-black bg-opacity-50 rounded-3 border border-secondary d-flex align-items-center justify-content-center p-2 mb-2 cursor-pointer admin-tpl-preview-hit" style="height: 130px; overflow: hidden;">
+                        <canvas class="w-100 h-100 object-fit-contain"></canvas>
+                    </div>
+                    <div class="fw-bold small text-white text-truncate mb-1" title="${tpl.name}">${tpl.name}</div>
+                    <div class="d-flex align-items-center justify-content-between mt-auto pt-1">
+                        <span class="small text-white-50 font-monospace">${shots} shot${shots > 1 ? 's' : ''} • ${tpl.canvasWidth}×${tpl.canvasHeight}</span>
+                        ${entry.source === 'imported' ? `<button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-del-imported" title="Delete Imported Design"><i data-lucide="trash-2" style="width: 13px; height: 13px;"></i></button>` : ''}
+                    </div>
+                `;
+
+                const canvas = card.querySelector('canvas');
+                renderTemplateToCanvas(canvas, tpl, true);
+
+                const toggle = card.querySelector('.admin-tpl-toggle');
+                const setEnabled = (nextState) => {
+                    if (nextState) {
+                        if (!config.enabledGuestTemplateIds.includes(entry.key)) {
+                            config.enabledGuestTemplateIds.push(entry.key);
+                        }
+                    } else {
+                        if (config.enabledGuestTemplateIds.length <= 1) {
+                            toggle.checked = true;
+                            alert('At least 1 template must stay enabled for guests.');
+                            return;
+                        }
+                        config.enabledGuestTemplateIds = config.enabledGuestTemplateIds.filter(id => id !== entry.key);
+                    }
+                    card.classList.toggle('enabled', nextState);
+                    saveConfig();
+                    updateGuestEnabledBadge();
+                };
+
+                toggle.onchange = (e) => setEnabled(e.target.checked);
+                card.querySelector('.admin-tpl-preview-hit').onclick = () => {
+                    toggle.checked = !toggle.checked;
+                    setEnabled(toggle.checked);
+                };
+
+                const delBtn = card.querySelector('.btn-del-imported');
+                if (delBtn) {
+                    delBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        customImportedTemplates = customImportedTemplates.filter(t => t.id !== entry.key);
+                        config.enabledGuestTemplateIds = config.enabledGuestTemplateIds.filter(id => id !== entry.key);
+                        if (config.enabledGuestTemplateIds.length === 0) config.enabledGuestTemplateIds = ['event-default'];
+                        saveImportedTemplates();
+                        saveConfig();
+                        renderAdminGuestTemplatesGrid();
+                        updateGuestEnabledBadge();
+                    };
+                }
+
+                col.appendChild(card);
+                grid.appendChild(col);
+            });
+
+            updateGuestEnabledBadge();
+            lucide.createIcons();
+        }
+
+        function initGuestTemplateManagerUI() {
+            updateGuestEnabledBadge();
+
+            const btnManage = document.getElementById('btn-manage-guest-templates');
+            if (btnManage) {
+                btnManage.onclick = () => {
+                    renderAdminGuestTemplatesGrid();
+                    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('guestTemplatesModal'));
+                    modal.show();
+                };
+            }
+
+            // Multi-file JSON importer (supports single template JSON OR array/pack JSON)
+            const multiInput = document.getElementById('guest-multi-json-upload');
+            if (multiInput) {
+                multiInput.onchange = async (e) => {
+                    const files = Array.from(e.target.files || []);
+                    if (files.length === 0) return;
+
+                    let importedCount = 0;
+                    if (!Array.isArray(config.enabledGuestTemplateIds)) {
+                        config.enabledGuestTemplateIds = buildAllAdminTemplateEntries()
+                            .filter(en => isGuestTemplateEnabled(en.key))
+                            .map(en => en.key);
+                    }
+
+                    for (const file of files) {
+                        try {
+                            const text = await file.text();
+                            const parsed = JSON.parse(text);
+                            const items = Array.isArray(parsed)
+                                ? parsed
+                                : (Array.isArray(parsed?.templates) ? parsed.templates : [parsed]);
+
+                            items.forEach((tpl, idx) => {
+                                if (tpl && Array.isArray(tpl.photoSlots) && tpl.canvasWidth && tpl.canvasHeight) {
+                                    const cloned = JSON.parse(JSON.stringify(tpl));
+                                    cloned.id = `imp_${Date.now()}_${importedCount}_${idx}`;
+                                    if (!cloned.name) cloned.name = file.name.replace(/\.json$/i, '');
+                                    if (!cloned.background) cloned.background = { type: 'color', color: '#ffffff' };
+                                    if (!cloned.texts) cloned.texts = [];
+                                    customImportedTemplates.push(cloned);
+                                    config.enabledGuestTemplateIds.push(cloned.id);
+                                    importedCount++;
+                                }
+                            });
+                        } catch (err) {
+                            console.warn(`Skipped invalid template JSON (${file.name}):`, err);
+                        }
+                    }
+
+                    e.target.value = '';
+                    if (importedCount > 0) {
+                        saveImportedTemplates();
+                        saveConfig();
+                        renderAdminGuestTemplatesGrid();
+                        SoundFX.beep(780, 'sine', 0.12);
+                        alert(`Successfully imported ${importedCount} template design${importedCount > 1 ? 's' : ''}!`);
+                    } else {
+                        alert('No valid template JSON found. Please check the file format.');
+                    }
+                };
+            }
+
+            // Save Current Studio Design into Guest Library
+            const btnSaveCurrent = document.getElementById('btn-add-current-to-guest-list');
+            if (btnSaveCurrent) {
+                btnSaveCurrent.onclick = () => {
+                    const label = prompt('Name for this design:', currentTemplate.name || 'Custom Design');
+                    if (!label) return;
+                    const cloned = JSON.parse(JSON.stringify(currentTemplate));
+                    cloned.id = `imp_${Date.now()}`;
+                    cloned.name = label.trim();
+                    customImportedTemplates.push(cloned);
+                    if (!Array.isArray(config.enabledGuestTemplateIds)) {
+                        config.enabledGuestTemplateIds = buildAllAdminTemplateEntries()
+                            .filter(en => isGuestTemplateEnabled(en.key))
+                            .map(en => en.key);
+                    }
+                    config.enabledGuestTemplateIds.push(cloned.id);
+                    saveImportedTemplates();
+                    saveConfig();
+                    renderAdminGuestTemplatesGrid();
+                    SoundFX.beep(780, 'sine', 0.12);
+                };
+            }
+
+            const btnAll = document.getElementById('btn-guest-tpl-select-all');
+            if (btnAll) {
+                btnAll.onclick = () => {
+                    config.enabledGuestTemplateIds = buildAllAdminTemplateEntries().map(e => e.key);
+                    saveConfig();
+                    renderAdminGuestTemplatesGrid();
+                };
+            }
+
+            const btnOnlyDef = document.getElementById('btn-guest-tpl-only-default');
+            if (btnOnlyDef) {
+                btnOnlyDef.onclick = () => {
+                    config.enabledGuestTemplateIds = ['event-default'];
+                    saveConfig();
+                    renderAdminGuestTemplatesGrid();
+                };
+            }
+        }
+
+        function updateGuestCarouselPositions() {
+            const track = document.getElementById('guest-carousel-track');
+            const dotsWrap = document.getElementById('guest-carousel-dots');
+            const counterEl = document.getElementById('guest-carousel-counter');
+            const labelEl = document.getElementById('guest-start-capture-label');
+            const prevBtn = document.getElementById('btn-guest-carousel-prev');
+            const nextBtn = document.getElementById('btn-guest-carousel-next');
+            if (!track || guestCarouselChoices.length === 0) return;
+
+            const total = guestCarouselChoices.length;
+            guestCarouselIndex = ((guestCarouselIndex % total) + total) % total;
+            guestSelectedTemplate = guestCarouselChoices[guestCarouselIndex].template;
+
+            const shots = Math.max(
+                ...guestSelectedTemplate.photoSlots.map(s => (s.shotIndex ?? 0) + 1),
+                guestSelectedTemplate.photoSlots.length
+            );
+            if (labelEl) labelEl.innerText = `Start Capture (${shots} Photo${shots > 1 ? 's' : ''})`;
+            if (counterEl) counterEl.innerText = `${guestCarouselIndex + 1} / ${total}`;
+            if (prevBtn) prevBtn.classList.toggle('hidden', total <= 1);
+            if (nextBtn) nextBtn.classList.toggle('hidden', total <= 1);
+
+            const slides = track.querySelectorAll('.guest-carousel-slide');
+            slides.forEach((slide, idx) => {
+                let offset = idx - guestCarouselIndex;
+                if (total > 2) {
+                    if (offset > total / 2) offset -= total;
+                    if (offset < -total / 2) offset += total;
+                }
+
+                slide.classList.remove('is-active', 'is-prev', 'is-next', 'is-far');
+                if (offset === 0) {
+                    slide.classList.add('is-active');
+                    slide.style.transform = 'translateX(0) scale(1) rotateY(0deg)';
+                } else if (offset === -1) {
+                    slide.classList.add('is-prev');
+                    slide.style.transform = 'translateX(-82%) scale(0.82) rotateY(14deg)';
+                } else if (offset === 1) {
+                    slide.classList.add('is-next');
+                    slide.style.transform = 'translateX(82%) scale(0.82) rotateY(-14deg)';
+                } else {
+                    slide.classList.add('is-far');
+                    slide.style.transform = `translateX(${offset < 0 ? '-140%' : '140%'}) scale(0.65)`;
+                }
+            });
+
+            if (dotsWrap) {
+                dotsWrap.querySelectorAll('.guest-carousel-dot').forEach((dot, idx) => {
+                    dot.classList.toggle('active', idx === guestCarouselIndex);
+                });
+            }
+        }
+
+        function openGuestTemplateSelector() {
+            const track = document.getElementById('guest-carousel-track');
+            const dotsWrap = document.getElementById('guest-carousel-dots');
+            if (!track) {
+                startCaptureSession();
+                return;
+            }
+
+            guestCarouselChoices = getEnabledGuestTemplateChoices();
+            guestCarouselIndex = 0;
+
+            // If admin only enabled 1 template, go straight to capture or show single slide?
+            // Still show carousel so guest sees their layout, or let them tap Start right away.
+            track.innerHTML = '';
+            if (dotsWrap) dotsWrap.innerHTML = '';
+
+            guestCarouselChoices.forEach((choice, idx) => {
+                const tpl = choice.template;
+                const shots = Math.max(...tpl.photoSlots.map(s => (s.shotIndex ?? 0) + 1), tpl.photoSlots.length);
+
+                const slide = document.createElement('div');
+                slide.className = 'guest-carousel-slide';
+                slide.innerHTML = `
+                    <div class="w-100 d-flex align-items-center justify-content-between mb-2">
+                        <span class="badge ${choice.source === 'default' ? 'bg-warning text-dark' : (choice.source === 'imported' ? 'bg-info text-dark' : 'bg-secondary')} px-3 py-1 fw-bold">${choice.badge}</span>
+                        <span class="badge bg-dark border border-secondary text-white-50 font-monospace">${shots} Shot${shots > 1 ? 's' : ''}</span>
+                    </div>
+                    <div class="guest-carousel-thumb-box">
+                        <canvas class="w-100 h-100 object-fit-contain"></canvas>
+                    </div>
+                    <h4 class="fw-bold text-white mb-1 font-heading text-truncate w-100">${tpl.name}</h4>
+                    <div class="small text-white-50">${tpl.isDoubleStrip ? '2×6 Dual Photo Strip' : (tpl.canvasWidth > tpl.canvasHeight ? '4×6 Landscape Print' : '4×6 Portrait Print')}</div>
+                `;
+
+                const thumbCanvas = slide.querySelector('canvas');
+                renderTemplateToCanvas(thumbCanvas, tpl, true);
+
+                slide.onclick = () => {
+                    if (idx !== guestCarouselIndex) {
+                        guestCarouselIndex = idx;
+                        updateGuestCarouselPositions();
+                        SoundFX.beep(600, 'sine', 0.08);
+                    }
+                };
+
+                track.appendChild(slide);
+
+                if (dotsWrap) {
+                    const dot = document.createElement('button');
+                    dot.type = 'button';
+                    dot.className = 'guest-carousel-dot';
+                    dot.setAttribute('aria-label', `Select ${tpl.name}`);
+                    dot.onclick = () => {
+                        guestCarouselIndex = idx;
+                        updateGuestCarouselPositions();
+                        SoundFX.beep(600, 'sine', 0.08);
+                    };
+                    dotsWrap.appendChild(dot);
+                }
+            });
+
+            updateGuestCarouselPositions();
+            switchView('selectTemplate');
+            lucide.createIcons();
+            SoundFX.beep(660, 'sine', 0.1);
+        }
+
+        document.getElementById('btn-guest-carousel-prev').onclick = () => {
+            if (guestCarouselChoices.length <= 1) return;
+            guestCarouselIndex--;
+            updateGuestCarouselPositions();
+            SoundFX.beep(560, 'sine', 0.08);
+        };
+
+        document.getElementById('btn-guest-carousel-next').onclick = () => {
+            if (guestCarouselChoices.length <= 1) return;
+            guestCarouselIndex++;
+            updateGuestCarouselPositions();
+            SoundFX.beep(640, 'sine', 0.08);
+        };
+
+        // Touch swipe support on the Guest Carousel Stage
+        (() => {
+            const stage = document.getElementById('guest-carousel-stage');
+            if (!stage) return;
+            let swipeStartX = null;
+            stage.addEventListener('pointerdown', (e) => {
+                if (e.target.closest('button')) return;
+                swipeStartX = e.clientX;
+            });
+            stage.addEventListener('pointerup', (e) => {
+                if (swipeStartX === null) return;
+                const dx = e.clientX - swipeStartX;
+                swipeStartX = null;
+                if (Math.abs(dx) > 45 && guestCarouselChoices.length > 1) {
+                    guestCarouselIndex += dx < 0 ? 1 : -1;
+                    updateGuestCarouselPositions();
+                    SoundFX.beep(600, 'sine', 0.08);
+                }
+            });
+            stage.addEventListener('pointercancel', () => { swipeStartX = null; });
+        })();
+
+        // Keyboard navigation when Guest Template Carousel is active
+        window.addEventListener('keydown', (e) => {
+            const selView = document.getElementById('view-select-template');
+            if (!selView || selView.classList.contains('hidden')) return;
+            if (e.key === 'ArrowLeft' && guestCarouselChoices.length > 1) {
+                guestCarouselIndex--;
+                updateGuestCarouselPositions();
+            } else if (e.key === 'ArrowRight' && guestCarouselChoices.length > 1) {
+                guestCarouselIndex++;
+                updateGuestCarouselPositions();
+            } else if (e.key === 'Enter') {
+                document.getElementById('btn-confirm-guest-template').click();
+            }
+        });
+
+        document.getElementById('btn-back-to-attract').onclick = () => {
+            switchView('attract');
+        };
+
+        document.getElementById('btn-confirm-guest-template').onclick = () => {
+            if (guestSelectedTemplate) {
+                currentTemplate = JSON.parse(JSON.stringify(guestSelectedTemplate));
+                captureCustomStudioBackground();
+            }
+            startCaptureSession();
+        };
+
+        document.getElementById('btn-start').onclick = () => {
+            if (config.allowGuestTemplatePicker !== false) {
+                openGuestTemplateSelector();
+            } else {
+                startCaptureSession();
+            }
         };
 
         function runSequence(shotNum) {
@@ -5171,10 +6046,46 @@
             }, 1000);
         }
 
+        function updateCaptureFrameGuide(shotNum) {
+            const box = document.getElementById('capture-frame-guide-box');
+            const label = document.getElementById('capture-guide-label');
+            if (!box || !currentTemplate || !Array.isArray(currentTemplate.photoSlots)) return;
+
+            const shotIdx = shotNum - 1;
+            const slot = currentTemplate.photoSlots.find(s => (s.shotIndex ?? 0) === shotIdx)
+                || currentTemplate.photoSlots[shotIdx]
+                || currentTemplate.photoSlots[0];
+            if (!slot || !slot.width || !slot.height) return;
+
+            const captureRatio = 1200 / 800; // Exact 3:2 ratio used by takePhoto()
+            const slotRatio = slot.width / slot.height;
+
+            let wPct = 100;
+            let hPct = 100;
+            if (slotRatio < captureRatio - 0.01) {
+                wPct = Math.max(20, (slotRatio / captureRatio) * 100);
+                hPct = 100;
+            } else if (slotRatio > captureRatio + 0.01) {
+                wPct = 100;
+                hPct = Math.max(20, (captureRatio / slotRatio) * 100);
+            }
+
+            box.style.width = `${wPct.toFixed(2)}%`;
+            box.style.height = `${hPct.toFixed(2)}%`;
+
+            if (label) {
+                const ratioText = Math.abs(slotRatio - 1) < 0.08
+                    ? 'Square Frame'
+                    : (slotRatio < 1 ? 'Portrait Frame' : (slotRatio > 1.65 ? 'Wide Frame' : 'Safe Frame'));
+                label.innerText = `FRAME GUIDE • Shot ${shotNum} (${ratioText})`;
+            }
+        }
+
         function setupCaptureUI(shotNum, total) {
             switchView('capture');
             document.getElementById('current-shot-num').innerText = shotNum;
             document.getElementById('total-shots-num').innerText = total;
+            updateCaptureFrameGuide(shotNum);
 
             const dotsContainer = document.getElementById('dots-container');
             dotsContainer.innerHTML = '';
@@ -5404,8 +6315,11 @@
 
         function setupStyleCarousel() {
             resetResultStyleToTemplateDefault(false);
+            const prevBtn = document.getElementById('btn-prev-style');
+            const nextBtn = document.getElementById('btn-next-style');
+            if (!prevBtn || !nextBtn) return;
 
-            document.getElementById('btn-prev-style').onclick = () => {
+            prevBtn.onclick = () => {
                 const container = document.getElementById('strip-container');
                 container.classList.add('slide-out-left');
                 setTimeout(() => {
@@ -5419,7 +6333,7 @@
                 }, 200);
             };
 
-            document.getElementById('btn-next-style').onclick = () => {
+            nextBtn.onclick = () => {
                 const container = document.getElementById('strip-container');
                 container.classList.add('slide-out-right');
                 setTimeout(() => {
@@ -5506,7 +6420,7 @@
             });
             if (!blob || genId !== currentResultGenId) return;
 
-            const gifFilename = `photobooth-${timestamp}.gif`;
+            let gifFilename = `photobooth-${timestamp}.mp4`;
             currentSessionGifBlob = null;
             currentSessionGifCloudUrl = null;
             const hasRecordedFrames = shotGifFrames.some(arr => arr && arr.length > 0);
@@ -5515,18 +6429,20 @@
                     currentSessionGifBlob = await buildTemplateGif(currentTemplate);
                     if (genId !== currentResultGenId) return;
                     if (currentSessionGifBlob) {
+                        gifFilename = `photobooth-${timestamp}.${currentSessionVideoMeta.ext || 'mp4'}`;
                         if (currentSessionGifUrl) URL.revokeObjectURL(currentSessionGifUrl);
                         currentSessionGifUrl = URL.createObjectURL(currentSessionGifBlob);
                         const btnGif = document.getElementById('btn-save-gif');
                         if (btnGif) {
                             btnGif.dataset.src = currentSessionGifUrl;
                             btnGif.dataset.filename = gifFilename;
+                            btnGif.innerHTML = `<i data-lucide="film" style="width: 20px; height: 20px;"></i> Save Live Video (${(currentSessionVideoMeta.ext || 'mp4').toUpperCase()})`;
                             btnGif.classList.remove('hidden');
                             lucide.createIcons();
                         }
                     }
                 } catch (err) {
-                    console.warn('Template GIF encoding failed:', err);
+                    console.warn('Template Video encoding failed:', err);
                 }
             }
 
@@ -5548,7 +6464,7 @@
                     }
                     if (savedCount > 0) {
                         const toast = document.getElementById('auto-save-toast');
-                        toast.querySelector('div').innerText = `Auto-saved photo${currentSessionGifBlob ? ' & GIF' : ''} to ${savedCount} folder(s)!`;
+                        toast.querySelector('div').innerText = `Auto-saved photo${currentSessionGifBlob ? ' & video' : ''} to ${savedCount} folder(s)!`;
                         toast.classList.remove('hidden');
                         setTimeout(() => toast.classList.add('hidden'), 5000);
                     }
@@ -5567,7 +6483,7 @@
                 try {
                     code = await generateUniqueCode();
                     if (genId !== currentResultGenId) return;
-                    if (cloudSyncEl) cloudSyncEl.innerHTML = `<span class="spinner-border spinner-border-sm text-warning me-2" role="status"></span> Preparing your downloads${currentSessionGifBlob ? ' (Photo & GIF)' : ''}...`;
+                    if (cloudSyncEl) cloudSyncEl.innerHTML = `<span class="spinner-border spinner-border-sm text-warning me-2" role="status"></span> Preparing your downloads${currentSessionGifBlob ? ' (Photo & Video)' : ''}...`;
 
                     const cloudUrl = await uploadToTelegram(blob, filename, code);
                     if (genId !== currentResultGenId) return;
@@ -5578,7 +6494,7 @@
                             gifCloudUrl = await uploadGifToTelegram(currentSessionGifBlob, gifFilename, code);
                             currentSessionGifCloudUrl = gifCloudUrl;
                         } catch (gifErr) {
-                            console.warn("GIF download prep failed (photo still ready):", gifErr);
+                            console.warn("Video download prep failed (photo still ready):", gifErr);
                         }
                     }
 
@@ -5599,15 +6515,15 @@
                         let hasDirectGif = false;
                         if (currentSessionGifBlob) {
                             try {
-                                const gifDataUrl = await blobToDataUrl(currentSessionGifBlob);
-                                // Split HD GIF into 700KB chunks so it stays a lossless, crystal-clear .gif (never compressed into blurry .mp4!)
+                                const videoDataUrl = await blobToDataUrl(currentSessionGifBlob);
+                                // Split HD MP4/WebM video into 700KB lossless chunks so quality is 100% preserved
                                 const CHUNK_SIZE = 700000;
-                                const maxChunks = 8; // up to ~5.6MB base64 (~4.2MB HD GIF)
-                                const totalChunks = Math.ceil(gifDataUrl.length / CHUNK_SIZE);
-                                if (gifDataUrl && totalChunks <= maxChunks) {
+                                const maxChunks = 12; // up to ~8.4MB base64 (~6.3MB HD Boomerang MP4)
+                                const totalChunks = Math.ceil(videoDataUrl.length / CHUNK_SIZE);
+                                if (videoDataUrl && totalChunks <= maxChunks) {
                                     const chunkWrites = [];
                                     for (let c = 0; c < totalChunks; c++) {
-                                        const slice = gifDataUrl.slice(c * CHUNK_SIZE, (c + 1) * CHUNK_SIZE);
+                                        const slice = videoDataUrl.slice(c * CHUNK_SIZE, (c + 1) * CHUNK_SIZE);
                                         chunkWrites.push(
                                             setDoc(doc(db, "photos", `${code}_gif_${c}`), {
                                                 chunk: slice,
@@ -5621,10 +6537,12 @@
                                     await Promise.all(chunkWrites);
                                     docPayload.gifChunks = totalChunks;
                                     docPayload.hasGifDoc = true;
+                                    docPayload.videoMimeType = currentSessionVideoMeta.mimeType;
+                                    docPayload.videoExt = currentSessionVideoMeta.ext;
                                     hasDirectGif = true;
                                 }
                             } catch (gifDocErr) {
-                                console.warn("Direct HD GIF chunk save skipped:", gifDocErr);
+                                console.warn("Direct HD video chunk save skipped:", gifDocErr);
                             }
                         }
 
@@ -5633,7 +6551,7 @@
                         if (genId !== currentResultGenId) return;
                         if (cloudSyncEl) {
                             cloudSyncEl.className = "mb-4 p-3 bg-success bg-opacity-10 border border-success rounded text-success text-start fw-bold d-flex align-items-center gap-2";
-                            cloudSyncEl.innerHTML = `<i data-lucide="check-circle" style="width: 20px; height: 20px;"></i> Downloads Ready${(gifCloudUrl || hasDirectGif) ? ' (Photo + GIF)' : ''}!`;
+                            cloudSyncEl.innerHTML = `<i data-lucide="check-circle" style="width: 20px; height: 20px;"></i> Downloads Ready${(gifCloudUrl || hasDirectGif) ? ' (Photo + HD Video)' : ''}!`;
                         }
                     }
                 } catch (err) {

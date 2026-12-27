@@ -723,6 +723,12 @@
                 width: 100% !important;
                 height: 100% !important;
                 object-fit: contain !important;
+                page-break-after: always;
+                break-after: page;
+            }
+            img.print-img:last-child {
+                page-break-after: auto;
+                break-after: auto;
             }
         }
     </style>
@@ -797,15 +803,35 @@
                             <label class="form-check-label text-white fw-semibold" for="mirror-toggle">Mirror Camera Output</label>
                         </div>
 
-                        <!-- Native Windows App Printer Picker (Auto-shown inside KadaSnap.exe) -->
-                        <div id="desktop-printer-group" class="mb-3 hidden">
-                            <label for="desktop-printer-select" class="form-label text-warning small fw-bold d-flex align-items-center justify-content-between">
-                                <span><i data-lucide="printer" style="width: 14px; height: 14px;" class="me-1"></i> Auto-Print Printer (4R Silent)</span>
-                                <button type="button" id="btn-refresh-printers" class="btn btn-link btn-sm text-white-50 p-0 text-decoration-none">Refresh</button>
-                            </label>
-                            <select id="desktop-printer-select" class="form-select bg-dark text-white border-warning">
-                                <option value="">Loading Windows printers...</option>
-                            </select>
+                        <!-- Print Setup (4R) & Trial Print -->
+                        <div class="p-3 bg-black bg-opacity-40 rounded-3 border border-secondary mb-3">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <span class="text-warning small fw-bold d-flex align-items-center gap-1">
+                                    <i data-lucide="printer" style="width: 15px; height: 15px;"></i> Print Setup (4R)
+                                </span>
+                                <span class="badge bg-secondary font-monospace" id="setup-print-orient-badge">6×4 Landscape</span>
+                            </div>
+
+                            <!-- Native Windows App Printer Picker (Auto-shown inside KadaSnap.exe) -->
+                            <div id="desktop-printer-group" class="mb-2 hidden">
+                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                    <label for="desktop-printer-select" class="form-label text-white-50 small mb-0">Selected Printer (Silent)</label>
+                                    <button type="button" id="btn-refresh-printers" class="btn btn-link btn-sm text-warning p-0 text-decoration-none">Refresh</button>
+                                </div>
+                                <select id="desktop-printer-select" class="form-select form-select-sm bg-dark text-white border-warning">
+                                    <option value="">Loading Windows printers...</option>
+                                </select>
+                            </div>
+
+                            <div id="browser-print-hint" class="small text-white-50 mb-2">
+                                Ready for 4R borderless print. Use <strong>KadaSnap.exe</strong> for silent auto-print.
+                            </div>
+
+                            <button type="button" id="btn-trial-print"
+                                class="btn btn-outline-warning btn-sm w-100 py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
+                                <i data-lucide="printer" style="width: 16px; height: 16px;"></i>
+                                <span id="btn-trial-print-label">Print Trial / Test Page</span>
+                            </button>
                         </div>
 
                         <!-- Session History / Reprint Gallery Button -->
@@ -937,8 +963,8 @@
                         </div>
 
                         <!-- Guest Pre-Capture Template Picker Option + Admin Manager -->
-                        <div class="p-3 bg-black bg-opacity-40 rounded-3 border border-secondary mt-2 mb-1">
-                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div class="p-3 bg-black bg-opacity-40 rounded-3 border border-secondary mt-2 mb-2">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                                 <div class="form-check form-switch mb-0">
                                     <input class="form-check-input" type="checkbox" role="switch" id="guest-template-picker-toggle" checked>
                                     <label class="form-check-label text-white small fw-semibold" for="guest-template-picker-toggle">
@@ -951,6 +977,41 @@
                                     <span>Manage Designs</span>
                                     <span class="badge bg-warning text-dark ms-1" id="guest-enabled-count-badge">7</span>
                                 </button>
+                            </div>
+
+                            <!-- Booth Experience Settings: Copies Limit, Idle Auto-Return, Attract Background -->
+                            <div class="row g-2 pt-2 border-top border-secondary border-opacity-50">
+                                <div class="col-sm-4">
+                                    <label for="max-copies-select" class="form-label text-white-50 small mb-1">Max Print Copies</label>
+                                    <select id="max-copies-select" class="form-select form-select-sm bg-dark text-white border-secondary">
+                                        <option value="1">1 Copy Only</option>
+                                        <option value="2">Up to 2 Copies</option>
+                                        <option value="3" selected>Up to 3 Copies</option>
+                                        <option value="4">Up to 4 Copies</option>
+                                    </select>
+                                </div>
+                                <div class="col-sm-4">
+                                    <label for="idle-timer-select" class="form-label text-white-50 small mb-1">Auto-Return Timer</label>
+                                    <select id="idle-timer-select" class="form-select form-select-sm bg-dark text-white border-secondary">
+                                        <option value="0">Off</option>
+                                        <option value="30">30 Seconds</option>
+                                        <option value="45" selected>45 Seconds</option>
+                                        <option value="60">60 Seconds</option>
+                                        <option value="90">90 Seconds</option>
+                                    </select>
+                                </div>
+                                <div class="col-sm-4">
+                                    <label class="form-label text-white-50 small mb-1">Attract Screen BG</label>
+                                    <div class="d-flex gap-1">
+                                        <input type="file" id="attract-bg-upload" accept="image/*,video/mp4,video/webm" class="d-none">
+                                        <label for="attract-bg-upload" class="btn btn-outline-secondary btn-sm flex-grow-1 mb-0 text-white text-truncate cursor-pointer" title="Upload Image or MP4/WebM Video">
+                                            <i data-lucide="image" style="width: 13px; height: 13px;"></i> <span id="attract-bg-status">Live Cam</span>
+                                        </label>
+                                        <button type="button" id="btn-reset-attract-bg" class="btn btn-outline-danger btn-sm px-2 hidden" title="Reset to Live Camera">
+                                            <i data-lucide="x" style="width: 13px; height: 13px;"></i>
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
@@ -972,9 +1033,18 @@
     <!-- VIEW: BOOTH START (ATTRACT SCREEN) -->
     <div id="view-attract"
         class="hidden position-fixed top-0 start-0 w-100 h-100 bg-black d-flex flex-column align-items-center justify-content-center overflow-hidden">
-        <div class="position-absolute top-0 start-0 w-100 h-100 opacity-50">
-            <video id="attract-video" autoplay playsinline muted class="w-100 h-100 object-fit-cover mirror-x"></video>
+        <div class="position-absolute top-0 start-0 w-100 h-100">
+            <video id="attract-video" autoplay playsinline muted class="w-100 h-100 object-fit-cover mirror-x opacity-50"></video>
+            <img id="attract-custom-img" alt="" class="w-100 h-100 object-fit-cover hidden" style="opacity: 0.82;">
+            <video id="attract-custom-video" autoplay loop playsinline class="w-100 h-100 object-fit-cover hidden" style="opacity: 0.82;"></video>
+            <div class="position-absolute top-0 start-0 w-100 h-100" style="background: radial-gradient(circle, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.68) 100%); pointer-events: none;"></div>
         </div>
+        <button type="button" id="btn-toggle-attract-audio"
+            class="position-absolute top-0 end-0 m-3 z-2 btn btn-dark bg-opacity-75 border border-secondary rounded-pill px-3 py-2 text-white d-flex align-items-center gap-2 hidden"
+            title="Toggle Attract Video Sound">
+            <i data-lucide="volume-2" style="width: 18px; height: 18px;"></i>
+            <span class="small fw-semibold">Sound ON</span>
+        </button>
         <div class="position-relative z-1 d-flex flex-column align-items-center text-center p-4">
             <div class="badge bg-warning text-dark fs-6 px-3 py-2 rounded-pill fw-bold mb-3 shadow">
                 <i data-lucide="sparkles" class="me-1"></i> READY TO SNAP
@@ -1018,15 +1088,57 @@
             </button>
         </div>
 
-        <!-- Bottom Sticky Dots & Confirm Bar -->
+        <!-- Bottom Sticky Dots & Next Button Bar -->
         <div class="px-4 py-3 border-top border-secondary bg-black bg-opacity-75 d-flex flex-column align-items-center justify-content-center gap-3 flex-shrink-0">
             <div id="guest-carousel-dots" class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
                 <!-- Dots injected via JS -->
             </div>
             <button id="btn-confirm-guest-template"
                 class="btn btn-warning btn-lg rounded-pill px-5 py-3 fs-3 fw-bold shadow-lg d-flex align-items-center gap-3 text-dark">
+                <span id="guest-start-capture-label">Next: Choose Filter</span>
+                <i data-lucide="arrow-right" style="width: 28px; height: 28px;"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- VIEW: GUEST FILTER SELECTOR (STEP 2: LIVE CAMERA PREVIEW) -->
+    <div id="view-select-filter"
+        class="hidden position-fixed top-0 start-0 w-100 h-100 bg-dark z-3 d-flex flex-column overflow-hidden">
+        <!-- Top Header -->
+        <div class="px-4 py-3 border-bottom border-secondary bg-black bg-opacity-75 d-flex align-items-center justify-content-between flex-shrink-0">
+            <button id="btn-back-from-filter" class="btn btn-outline-light rounded-pill px-4 py-2 fw-semibold d-flex align-items-center gap-2">
+                <i data-lucide="arrow-left" style="width: 20px; height: 20px;"></i> Back
+            </button>
+            <div class="text-center">
+                <h2 class="fw-bold text-warning mb-0 font-heading">Choose Your Filter</h2>
+                <div class="text-white-50 small">Tap a filter below to preview live on camera</div>
+            </div>
+            <div class="badge bg-warning text-dark px-3 py-2 fw-bold">Step 2 of 2</div>
+        </div>
+
+        <!-- Center Live Camera Preview -->
+        <div class="flex-grow-1 d-flex align-items-center justify-content-center p-3 overflow-hidden"
+            style="background: radial-gradient(circle at 50% 45%, rgba(255, 193, 7, 0.1) 0%, #070b14 75%);">
+            <div class="position-relative border border-3 border-warning rounded-4 overflow-hidden shadow-lg"
+                style="width: min(92vw, calc(62vh * 1.5), 1080px); max-height: 62vh; aspect-ratio: 3 / 2; background: #000;">
+                <video id="filter-preview-video" autoplay playsinline muted class="w-100 h-100 object-fit-cover mirror-x"></video>
+                <div id="filter-live-name-badge"
+                    class="position-absolute top-0 start-50 translate-middle-x mt-3 px-4 py-1 rounded-pill bg-black bg-opacity-75 border border-warning text-warning fw-bold small shadow"
+                    style="pointer-events: none; backdrop-filter: blur(6px);">
+                    Original
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Filter Pills & Start Capture Bar -->
+        <div class="px-4 py-3 border-top border-secondary bg-black bg-opacity-75 d-flex flex-column align-items-center justify-content-center gap-3 flex-shrink-0">
+            <div id="guest-filter-bar" class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
+                <!-- Filter pills injected via JS -->
+            </div>
+            <button id="btn-confirm-guest-filter"
+                class="btn btn-warning btn-lg rounded-pill px-5 py-3 fs-3 fw-bold shadow-lg d-flex align-items-center gap-3 text-dark">
                 <i data-lucide="camera" style="width: 30px; height: 30px;"></i>
-                <span id="guest-start-capture-label">Start Capture</span>
+                <span id="guest-filter-start-label">Start Capture</span>
             </button>
         </div>
     </div>
@@ -1128,7 +1240,12 @@
     <div id="view-review"
         class="hidden min-vh-100 d-flex flex-column align-items-center justify-content-center py-4 px-3 px-md-5">
         <h1 class="display-4 fw-bold mb-1 text-warning font-heading text-center">Review Your Photos</h1>
-        <p class="text-white-50 mb-4 fs-4 text-center">Click any photo below if you want to retake it.</p>
+        <p class="text-white-50 mb-3 fs-4 text-center">Click any photo to retake it, or pick a filter below.</p>
+
+        <!-- Review Screen Live Filter Switcher -->
+        <div id="review-filter-bar" class="d-flex align-items-center justify-content-center gap-2 flex-wrap mb-4">
+            <!-- Filter pills injected via JS -->
+        </div>
 
         <div id="review-grid" class="row g-4 justify-content-center w-100 mb-4" style="max-width: 1550px; width: 95vw;">
             <!-- Photos Injected Here via JS -->
@@ -1151,6 +1268,12 @@
     <div id="view-result"
         class="hidden min-vh-100 d-flex flex-column align-items-center justify-content-center p-3 bg-dark position-relative">
         
+        <!-- Auto-Return Idle Countdown Badge (Top-Left) -->
+        <div id="result-idle-badge" class="position-absolute top-0 start-0 m-3 z-3 badge bg-dark bg-opacity-75 border border-secondary text-white-50 px-3 py-2 rounded-pill small fw-semibold hidden">
+            <i data-lucide="clock" style="width: 14px; height: 14px;" class="me-1 text-warning"></i>
+            <span id="result-idle-text">Returning in 45s</span>
+        </div>
+
         <!-- Top Navigation / Session Actions Bar -->
         <div class="position-absolute top-0 end-0 m-3 z-3 d-flex align-items-center gap-2">
             <button id="btn-result-open-reprints" class="btn btn-outline-secondary btn-sm text-white d-flex align-items-center gap-1 shadow-sm">
@@ -1231,9 +1354,17 @@
                     </div>
 
                     <div class="d-grid gap-3">
-                        <button onclick="print4RPhoto()"
+                        <!-- Print Copies Selector (Shown when maxPrintCopies > 1) -->
+                        <div id="print-copies-group" class="d-flex align-items-center justify-content-between bg-secondary bg-opacity-25 border border-secondary rounded-3 px-3 py-2">
+                            <span class="small fw-bold text-white-50 text-uppercase tracking-wider">Print Copies</span>
+                            <div id="print-copies-bar" class="btn-group" role="group" aria-label="Print copies">
+                                <!-- Buttons 1..N injected via JS -->
+                            </div>
+                        </div>
+
+                        <button id="btn-print-photo" onclick="print4RPhoto()"
                             class="btn btn-primary btn-lg fw-bold d-flex align-items-center justify-content-center gap-2 shadow py-3 fs-4">
-                            <i data-lucide="printer" style="width: 28px; height: 28px;"></i> Print Photo
+                            <i data-lucide="printer" style="width: 28px; height: 28px;"></i> <span id="btn-print-label">Print Photo</span>
                         </button>
 
                         <button id="btn-save-strip"
@@ -2634,8 +2765,25 @@
             templateId: 'landscape-3',
             soundMode: 'voice', // 'voice', 'beeps', 'mute'
             allowGuestTemplatePicker: true,
-            enabledGuestTemplateIds: null // null = all enabled by default
+            enabledGuestTemplateIds: null, // null = all enabled by default
+            maxPrintCopies: 3,
+            resultIdleSeconds: 45
         };
+
+        const CAMERA_FILTERS = [
+            { id: 'original', name: 'Original', css: 'none' },
+            { id: 'soft-glow', name: '✨ Soft Glow', css: 'brightness(1.08) contrast(0.95) saturate(1.08)' },
+            { id: 'warm-sunset', name: '🌅 Warm Glow', css: 'brightness(1.05) contrast(1.04) saturate(1.18) sepia(0.18)' },
+            { id: 'bw-classic', name: '🖤 B&W Classic', css: 'grayscale(1) contrast(1.15) brightness(1.05)' },
+            { id: 'vintage-film', name: '🎞️ Vintage', css: 'sepia(0.32) contrast(1.06) brightness(1.02) saturate(0.9)' },
+            { id: 'vibrant-pop', name: '🌈 Vibrant', css: 'contrast(1.1) saturate(1.3) brightness(1.03)' }
+        ];
+        let selectedCameraFilterId = 'original';
+        let selectedPrintCopies = 1;
+        let resultIdleTimerId = null;
+        let resultIdleRemaining = 0;
+        let customAttractBg = { type: null, url: null }; // 'image' | 'video'
+        let attractVideoMuted = false;
 
         let operatorBaseTemplate = null;
         let guestSelectedTemplate = null;
@@ -2652,6 +2800,7 @@
             setup: document.getElementById('view-setup'),
             attract: document.getElementById('view-attract'),
             selectTemplate: document.getElementById('view-select-template'),
+            selectFilter: document.getElementById('view-select-filter'),
             capture: document.getElementById('view-capture'),
             review: document.getElementById('view-review'),
             processing: document.getElementById('view-processing'),
@@ -2660,6 +2809,7 @@
         const videoEls = [
             document.getElementById('preview-video'),
             document.getElementById('attract-video'),
+            document.getElementById('filter-preview-video'),
             document.getElementById('capture-video')
         ];
 
@@ -2695,6 +2845,9 @@
                     saveConfig();
                 };
             }
+
+            // Booth Experience Controls (Max Copies, Auto-Return Timer, Custom Attract BG, Filters)
+            initBoothExperienceUI();
 
             // Bind Copy Code Button
             document.getElementById('btn-copy-code').onclick = () => {
@@ -2965,8 +3118,28 @@
         function switchView(viewName) {
             Object.values(views).forEach(el => el.classList.add('hidden'));
             views[viewName].classList.remove('hidden');
-            if (viewName === 'attract' || viewName === 'capture' || viewName === 'setup') {
+            if (viewName === 'attract' || viewName === 'selectFilter' || viewName === 'capture' || viewName === 'setup') {
                 startCamera(config.deviceId);
+            }
+            if (viewName === 'result') {
+                selectedPrintCopies = 1;
+                renderPrintCopiesBar();
+                startResultIdleTimer();
+            } else {
+                stopResultIdleTimer();
+            }
+            const customVid = document.getElementById('attract-custom-video');
+            if (customVid) {
+                if (viewName === 'attract' && !customVid.classList.contains('hidden')) {
+                    customVid.muted = attractVideoMuted;
+                    customVid.play().catch(() => {
+                        // Browser autoplay fallback: start muted if no user gesture yet
+                        customVid.muted = true;
+                        customVid.play().catch(() => {});
+                    });
+                } else {
+                    customVid.pause();
+                }
             }
         }
 
@@ -3112,6 +3285,12 @@
             document.getElementById('setup-template-name').innerText = currentTemplate.name;
             const shots = getTotalPhotos();
             document.getElementById('setup-template-meta').innerText = `Takes ${shots} photo${shots > 1 ? 's' : ''} • ${currentTemplate.canvasWidth}x${currentTemplate.canvasHeight} px (300 DPI)`;
+            const orientBadge = document.getElementById('setup-print-orient-badge');
+            if (orientBadge) {
+                orientBadge.innerText = currentTemplate.isDoubleStrip
+                    ? '4×6 Dual Strip'
+                    : (currentTemplate.canvasWidth > currentTemplate.canvasHeight ? '6×4 Landscape' : '4×6 Portrait');
+            }
 
             // Update Badges
             document.getElementById('setup-bg-badge').innerText = currentTemplate.background.type === 'image' ? 'Custom Image BG' : (currentTemplate.background.type === 'gradient' ? 'Gradient BG' : (currentTemplate.background.type === 'theme' ? `Theme: ${currentTemplate.background.presetStyle}` : `Color: ${currentTemplate.background.color}`));
@@ -4905,9 +5084,15 @@
                 ctx.clip();
 
                 const photoSrc = photos[slot.shotIndex] || getSamplePhotoUrl(slot.shotIndex || i);
+                const filterCss = !isThumb ? getActiveFilterCss() : 'none';
                 await new Promise(resolve => {
                     const pImg = new Image();
-                    pImg.onload = () => { drawImageCover(ctx, pImg, slot.x, slot.y, slot.width, slot.height); resolve(); };
+                    pImg.onload = () => {
+                        ctx.filter = filterCss;
+                        drawImageCover(ctx, pImg, slot.x, slot.y, slot.width, slot.height);
+                        ctx.filter = 'none';
+                        resolve();
+                    };
                     pImg.onerror = () => resolve();
                     pImg.src = photoSrc;
                 });
@@ -4927,7 +5112,12 @@
                     ctx.clip();
                     await new Promise(resolve => {
                         const pImg = new Image();
-                        pImg.onload = () => { drawImageCover(ctx, pImg, mirrorX, slot.y, slot.width, slot.height); resolve(); };
+                        pImg.onload = () => {
+                            ctx.filter = filterCss;
+                            drawImageCover(ctx, pImg, mirrorX, slot.y, slot.width, slot.height);
+                            ctx.filter = 'none';
+                            resolve();
+                        };
                         pImg.onerror = () => resolve();
                         pImg.src = photoSrc;
                     });
@@ -5240,7 +5430,11 @@
                 }
                 drawRoundedRect(ctx, sx, slot.y, slot.width, slot.height, slot.borderRadius || 0);
                 ctx.clip();
-                if (imgSrc) drawImageCover(ctx, imgSrc, sx, slot.y, slot.width, slot.height);
+                if (imgSrc) {
+                    ctx.filter = getActiveFilterCss();
+                    drawImageCover(ctx, imgSrc, sx, slot.y, slot.width, slot.height);
+                    ctx.filter = 'none';
+                }
                 ctx.restore();
             };
 
@@ -5832,7 +6026,7 @@
                 ...guestSelectedTemplate.photoSlots.map(s => (s.shotIndex ?? 0) + 1),
                 guestSelectedTemplate.photoSlots.length
             );
-            if (labelEl) labelEl.innerText = `Start Capture (${shots} Photo${shots > 1 ? 's' : ''})`;
+            if (labelEl) labelEl.innerText = `Next: Choose Filter (${shots} Photo${shots > 1 ? 's' : ''})`;
             if (counterEl) counterEl.innerText = `${guestCarouselIndex + 1} / ${total}`;
             if (prevBtn) prevBtn.classList.toggle('hidden', total <= 1);
             if (nextBtn) nextBtn.classList.toggle('hidden', total <= 1);
@@ -5986,6 +6180,16 @@
             }
         });
 
+        function openGuestFilterSelector() {
+            const total = getTotalPhotos();
+            const startLabel = document.getElementById('guest-filter-start-label');
+            if (startLabel) startLabel.innerText = `Start Capture (${total} Photo${total > 1 ? 's' : ''})`;
+            applyCameraFilterVisuals();
+            switchView('selectFilter');
+            lucide.createIcons();
+            SoundFX.beep(680, 'sine', 0.09);
+        }
+
         document.getElementById('btn-back-to-attract').onclick = () => {
             switchView('attract');
         };
@@ -5995,6 +6199,18 @@
                 currentTemplate = JSON.parse(JSON.stringify(guestSelectedTemplate));
                 captureCustomStudioBackground();
             }
+            openGuestFilterSelector();
+        };
+
+        document.getElementById('btn-back-from-filter').onclick = () => {
+            if (config.allowGuestTemplatePicker !== false) {
+                switchView('selectTemplate');
+            } else {
+                switchView('attract');
+            }
+        };
+
+        document.getElementById('btn-confirm-guest-filter').onclick = () => {
             startCaptureSession();
         };
 
@@ -6002,7 +6218,7 @@
             if (config.allowGuestTemplatePicker !== false) {
                 openGuestTemplateSelector();
             } else {
-                startCaptureSession();
+                openGuestFilterSelector();
             }
         };
 
@@ -6181,7 +6397,7 @@
                 col.className = `col-12 ${colClass} d-flex flex-column align-items-center`;
                 col.innerHTML = `
                     <div class="review-card cursor-pointer w-100" onclick="retakePhoto(${idx + 1})">
-                        <img src="${src}">
+                        <img src="${src}" class="review-photo-img" style="filter: ${getActiveFilterCss()};">
                         <div class="review-overlay">
                             <button class="btn btn-warning btn-lg fw-bold rounded-pill px-4 py-3 fs-4 shadow-lg d-flex align-items-center gap-2">
                                 <i data-lucide="refresh-ccw" style="width: 26px; height: 26px;"></i> Retake Photo
@@ -6192,6 +6408,7 @@
                 `;
                 grid.appendChild(col);
             });
+            renderFilterBars();
             lucide.createIcons();
         }
 
@@ -6730,8 +6947,310 @@
         };
 
         document.getElementById('btn-new-session').onclick = () => {
+            selectedCameraFilterId = 'original';
+            applyCameraFilterVisuals();
             switchView('attract');
         };
+
+        // -------------------------------------------------------------
+        // GUEST EXPERIENCE: FILTERS, PRINT COPIES, IDLE TIMER & CUSTOM ATTRACT BG
+        // -------------------------------------------------------------
+        function getActiveFilterCss() {
+            const f = CAMERA_FILTERS.find(item => item.id === selectedCameraFilterId);
+            return (f && f.css) ? f.css : 'none';
+        }
+
+        function applyCameraFilterVisuals() {
+            const css = getActiveFilterCss();
+            const filterObj = CAMERA_FILTERS.find(item => item.id === selectedCameraFilterId) || CAMERA_FILTERS[0];
+            const capVid = document.getElementById('capture-video');
+            if (capVid) capVid.style.filter = css;
+            const prevVid = document.getElementById('filter-preview-video');
+            if (prevVid) prevVid.style.filter = css;
+            const badge = document.getElementById('filter-live-name-badge');
+            if (badge && filterObj) badge.textContent = filterObj.name;
+            document.querySelectorAll('.review-photo-img').forEach(img => {
+                img.style.filter = css;
+            });
+            renderFilterBars();
+        }
+
+        function renderFilterBars() {
+            ['guest-filter-bar', 'review-filter-bar'].forEach(barId => {
+                const bar = document.getElementById(barId);
+                if (!bar) return;
+                bar.innerHTML = '';
+                CAMERA_FILTERS.forEach(f => {
+                    const active = f.id === selectedCameraFilterId;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `btn btn-sm rounded-pill px-3 py-1 fw-semibold ${active ? 'btn-warning text-dark shadow-sm' : 'btn-outline-light bg-dark bg-opacity-50'}`;
+                    btn.textContent = f.name;
+                    btn.onclick = () => {
+                        selectedCameraFilterId = f.id;
+                        applyCameraFilterVisuals();
+                        SoundFX.beep(640, 'sine', 0.06);
+                    };
+                    bar.appendChild(btn);
+                });
+            });
+        }
+
+        function renderPrintCopiesBar() {
+            const maxCopies = Math.max(1, Math.min(4, Number(config.maxPrintCopies || 3)));
+            const group = document.getElementById('print-copies-group');
+            const bar = document.getElementById('print-copies-bar');
+            const printLabel = document.getElementById('btn-print-label');
+            if (selectedPrintCopies > maxCopies) selectedPrintCopies = 1;
+
+            if (group) group.classList.toggle('hidden', maxCopies <= 1);
+            if (bar) {
+                bar.innerHTML = '';
+                for (let c = 1; c <= maxCopies; c++) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `btn btn-sm px-3 fw-bold ${c === selectedPrintCopies ? 'btn-warning text-dark' : 'btn-outline-light'}`;
+                    btn.textContent = `${c}`;
+                    btn.onclick = () => {
+                        selectedPrintCopies = c;
+                        renderPrintCopiesBar();
+                        resetResultIdleTimer();
+                        SoundFX.beep(620, 'sine', 0.06);
+                    };
+                    bar.appendChild(btn);
+                }
+            }
+            if (printLabel) {
+                printLabel.textContent = selectedPrintCopies > 1
+                    ? `Print Photo (${selectedPrintCopies} Copies)`
+                    : 'Print Photo';
+            }
+        }
+
+        function stopResultIdleTimer() {
+            if (resultIdleTimerId) {
+                clearInterval(resultIdleTimerId);
+                resultIdleTimerId = null;
+            }
+            const badge = document.getElementById('result-idle-badge');
+            if (badge) badge.classList.add('hidden');
+        }
+
+        function resetResultIdleTimer() {
+            const secs = Number(config.resultIdleSeconds || 0);
+            if (secs <= 0 || views.result.classList.contains('hidden')) return;
+            resultIdleRemaining = secs;
+            const textEl = document.getElementById('result-idle-text');
+            if (textEl) textEl.textContent = `Auto-reset in ${resultIdleRemaining}s`;
+        }
+
+        function startResultIdleTimer() {
+            stopResultIdleTimer();
+            const secs = Number(config.resultIdleSeconds || 0);
+            const badge = document.getElementById('result-idle-badge');
+            const textEl = document.getElementById('result-idle-text');
+            if (secs <= 0) return;
+
+            resultIdleRemaining = secs;
+            if (badge) badge.classList.remove('hidden');
+            if (textEl) textEl.textContent = `Auto-reset in ${resultIdleRemaining}s`;
+            lucide.createIcons();
+
+            resultIdleTimerId = setInterval(() => {
+                // Pause countdown while guest is inside Stickers or Reprints modal
+                if (document.querySelector('.modal.show')) return;
+                resultIdleRemaining--;
+                if (resultIdleRemaining <= 0) {
+                    stopResultIdleTimer();
+                    selectedCameraFilterId = 'original';
+                    applyCameraFilterVisuals();
+                    switchView('attract');
+                } else if (textEl) {
+                    textEl.textContent = `Auto-reset in ${resultIdleRemaining}s`;
+                }
+            }, 1000);
+        }
+
+        function updateAttractAudioBtn() {
+            const btn = document.getElementById('btn-toggle-attract-audio');
+            if (!btn) return;
+            const isVideo = customAttractBg.type === 'video' && !!customAttractBg.url;
+            btn.classList.toggle('hidden', !isVideo);
+            if (!isVideo) return;
+            btn.innerHTML = attractVideoMuted
+                ? `<i data-lucide="volume-x" style="width: 18px; height: 18px;"></i><span class="small fw-semibold">Muted</span>`
+                : `<i data-lucide="volume-2" style="width: 18px; height: 18px;" class="text-warning"></i><span class="small fw-semibold">Sound ON</span>`;
+            lucide.createIcons();
+        }
+
+        function applyCustomAttractBackground() {
+            const liveCam = document.getElementById('attract-video');
+            const customImg = document.getElementById('attract-custom-img');
+            const customVid = document.getElementById('attract-custom-video');
+            const statusEl = document.getElementById('attract-bg-status');
+            const resetBtn = document.getElementById('btn-reset-attract-bg');
+
+            if (customAttractBg.type === 'image' && customAttractBg.url) {
+                if (liveCam) liveCam.classList.add('hidden');
+                if (customVid) { customVid.pause(); customVid.removeAttribute('src'); customVid.classList.add('hidden'); }
+                if (customImg) { customImg.src = customAttractBg.url; customImg.classList.remove('hidden'); }
+                if (statusEl) statusEl.textContent = 'Custom Image';
+                if (resetBtn) resetBtn.classList.remove('hidden');
+            } else if (customAttractBg.type === 'video' && customAttractBg.url) {
+                if (liveCam) liveCam.classList.add('hidden');
+                if (customImg) { customImg.removeAttribute('src'); customImg.classList.add('hidden'); }
+                if (customVid) {
+                    customVid.src = customAttractBg.url;
+                    customVid.muted = attractVideoMuted;
+                    customVid.volume = 1.0;
+                    customVid.classList.remove('hidden');
+                    if (!views.attract.classList.contains('hidden')) {
+                        customVid.play().catch(() => {
+                            customVid.muted = true;
+                            customVid.play().catch(() => {});
+                        });
+                    }
+                }
+                if (statusEl) statusEl.textContent = 'Custom Video';
+                if (resetBtn) resetBtn.classList.remove('hidden');
+            } else {
+                if (liveCam) liveCam.classList.remove('hidden');
+                if (customImg) { customImg.removeAttribute('src'); customImg.classList.add('hidden'); }
+                if (customVid) { customVid.pause(); customVid.removeAttribute('src'); customVid.classList.add('hidden'); }
+                if (statusEl) statusEl.textContent = 'Live Cam';
+                if (resetBtn) resetBtn.classList.add('hidden');
+            }
+            updateAttractAudioBtn();
+        }
+
+        function initBoothExperienceUI() {
+            renderFilterBars();
+
+            // Max Print Copies Select
+            const maxCopiesEl = document.getElementById('max-copies-select');
+            if (maxCopiesEl) {
+                maxCopiesEl.value = String(config.maxPrintCopies || 3);
+                maxCopiesEl.onchange = (e) => {
+                    config.maxPrintCopies = Number(e.target.value) || 1;
+                    saveConfig();
+                };
+            }
+
+            // Auto-Return Idle Timer Select
+            const idleEl = document.getElementById('idle-timer-select');
+            if (idleEl) {
+                idleEl.value = String(config.resultIdleSeconds ?? 45);
+                idleEl.onchange = (e) => {
+                    config.resultIdleSeconds = Number(e.target.value) || 0;
+                    saveConfig();
+                };
+            }
+
+            // Reset idle timer whenever guest interacts on Result view
+            ['pointerdown', 'keydown'].forEach(evtName => {
+                views.result.addEventListener(evtName, resetResultIdleTimer, { passive: true });
+            });
+
+            // Restore persisted Custom Attract Image Wallpaper (if saved)
+            try {
+                const savedAttract = localStorage.getItem('pb_attract_bg');
+                if (savedAttract) {
+                    const parsed = JSON.parse(savedAttract);
+                    if (parsed && parsed.type === 'image' && parsed.url) {
+                        customAttractBg = parsed;
+                    }
+                }
+            } catch (_) {}
+            applyCustomAttractBackground();
+
+            // Upload Custom Attract Screen Image or Looping Video
+            const attractUpload = document.getElementById('attract-bg-upload');
+            if (attractUpload) {
+                attractUpload.onchange = (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    if (file.type.startsWith('video/')) {
+                        if (customAttractBg.url && customAttractBg.url.startsWith('blob:')) {
+                            URL.revokeObjectURL(customAttractBg.url);
+                        }
+                        customAttractBg = { type: 'video', url: URL.createObjectURL(file) };
+                        applyCustomAttractBackground();
+                    } else if (file.type.startsWith('image/')) {
+                        const reader = new FileReader();
+                        reader.onload = (ev) => {
+                            customAttractBg = { type: 'image', url: ev.target.result };
+                            try {
+                                localStorage.setItem('pb_attract_bg', JSON.stringify(customAttractBg));
+                            } catch (_) {}
+                            applyCustomAttractBackground();
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                    e.target.value = '';
+                };
+            }
+
+            const btnResetAttract = document.getElementById('btn-reset-attract-bg');
+            if (btnResetAttract) {
+                btnResetAttract.onclick = () => {
+                    if (customAttractBg.url && customAttractBg.url.startsWith('blob:')) {
+                        URL.revokeObjectURL(customAttractBg.url);
+                    }
+                    customAttractBg = { type: null, url: null };
+                    try { localStorage.removeItem('pb_attract_bg'); } catch (_) {}
+                    applyCustomAttractBackground();
+                };
+            }
+
+            const btnAttractAudio = document.getElementById('btn-toggle-attract-audio');
+            if (btnAttractAudio) {
+                btnAttractAudio.onclick = (e) => {
+                    e.stopPropagation();
+                    attractVideoMuted = !attractVideoMuted;
+                    const customVid = document.getElementById('attract-custom-video');
+                    if (customVid) {
+                        customVid.muted = attractVideoMuted;
+                        if (!attractVideoMuted) customVid.play().catch(() => {});
+                    }
+                    updateAttractAudioBtn();
+                };
+            }
+
+            // Trial / Test Print Button on Setup Screen
+            const btnTrialPrint = document.getElementById('btn-trial-print');
+            const trialLabel = document.getElementById('btn-trial-print-label');
+            if (btnTrialPrint) {
+                btnTrialPrint.onclick = async () => {
+                    btnTrialPrint.disabled = true;
+                    if (trialLabel) trialLabel.textContent = 'Rendering Trial Print...';
+                    const savedPhotos = photos;
+                    const savedStickers = placedStickers;
+                    try {
+                        // Use clean sample pose photos for the trial print
+                        photos = [];
+                        placedStickers = [];
+                        const canvas = document.getElementById('final-canvas');
+                        await renderTemplateToCanvas(canvas, currentTemplate, false);
+                        const trialDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+                        if (trialLabel) trialLabel.textContent = 'Sending to Printer...';
+                        SoundFX.beep(720, 'sine', 0.08);
+                        await window.print4RPhoto(trialDataUrl, 1);
+                        if (trialLabel) trialLabel.textContent = 'Trial Print Sent!';
+                        setTimeout(() => {
+                            if (trialLabel) trialLabel.textContent = 'Print Trial / Test Page';
+                        }, 2500);
+                    } catch (err) {
+                        console.error('Trial print failed:', err);
+                        alert('Trial print failed: ' + (err.message || err));
+                        if (trialLabel) trialLabel.textContent = 'Print Trial / Test Page';
+                    } finally {
+                        photos = savedPhotos;
+                        placedStickers = savedStickers;
+                        btnTrialPrint.disabled = false;
+                    }
+                };
+            }
+        }
 
         // Basic Kiosk / Source Protection (disable right-click & view-source/DevTools shortcuts)
         document.addEventListener('contextmenu', (e) => {
@@ -6765,11 +7284,24 @@
             }
         }
 
-        window.print4RPhoto = async (overrideSrc = null) => {
+        function rotateImage90ForPortrait4R(imgEl) {
+            const c = document.createElement('canvas');
+            c.width = imgEl.naturalHeight;
+            c.height = imgEl.naturalWidth;
+            const ctx = c.getContext('2d');
+            ctx.translate(c.width / 2, c.height / 2);
+            ctx.rotate(Math.PI / 2);
+            ctx.drawImage(imgEl, -imgEl.naturalWidth / 2, -imgEl.naturalHeight / 2);
+            return c.toDataURL('image/jpeg', 0.96);
+        }
+
+        window.print4RPhoto = async (overrideSrc = null, copiesOverride = null) => {
+            const printArea = document.getElementById('print-area');
             const printImg = document.getElementById('print-img');
             const targetSrc = overrideSrc || (printImg ? printImg.src : '');
+            const copies = Math.max(1, Number(copiesOverride || (overrideSrc ? 1 : selectedPrintCopies) || 1));
 
-            // Native Windows App (.exe) — TRUE Silent 4R Print (NO Print Dialog!)
+            // Native Windows App (.exe) — TRUE Silent 4R Multi-Copy Print (NO Print Dialog!)
             if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.print_4r === 'function' && targetSrc) {
                 const isLandscape = (printImg && printImg.naturalWidth && printImg.naturalHeight && !overrideSrc)
                     ? (printImg.naturalWidth > printImg.naturalHeight)
@@ -6777,13 +7309,13 @@
                 const toast = document.getElementById('save-toast');
                 try {
                     if (toast) {
-                        toast.querySelector('div').innerText = `Printing 4R to ${config.printerName || 'Default Printer'}...`;
+                        toast.querySelector('div').innerText = `Printing ${copies}× 4R to ${config.printerName || 'Default Printer'}...`;
                         toast.classList.remove('hidden');
                     }
-                    const res = await window.pywebview.api.print_4r(targetSrc, config.printerName || '', isLandscape);
+                    const res = await window.pywebview.api.print_4r(targetSrc, config.printerName || '', isLandscape, copies);
                     if (res && res.ok) {
                         if (toast) {
-                            toast.querySelector('div').innerText = `Sent 4R print to ${res.printer || config.printerName || 'Printer'}!`;
+                            toast.querySelector('div').innerText = `Sent ${copies}× 4R print to ${res.printer || config.printerName || 'Printer'}!`;
                             setTimeout(() => toast.classList.add('hidden'), 3000);
                         }
                     } else {
@@ -6798,28 +7330,36 @@
                 return;
             }
 
-            if (!printImg) {
+            if (!printImg || !targetSrc) {
                 window.print();
                 return;
             }
 
-            const doPrint = () => {
-                const isLandscape = (printImg.naturalWidth && printImg.naturalHeight)
-                    ? (printImg.naturalWidth > printImg.naturalHeight)
-                    : (currentTemplate.canvasWidth > currentTemplate.canvasHeight);
-                syncPrintOrientation(isLandscape);
-                setTimeout(() => window.print(), 60);
-            };
+            // Browser print: always output Portrait 4in x 6in (auto-rotate Landscape 90° so portrait-loaded 4R paper prints edge-to-edge!)
+            const srcImg = await new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = () => resolve(null);
+                img.src = targetSrc;
+            });
 
-            if (overrideSrc && printImg.src !== overrideSrc) {
-                printImg.onload = () => {
-                    printImg.onload = null;
-                    doPrint();
-                };
-                printImg.src = overrideSrc;
-            } else {
-                doPrint();
+            const finalPrintSrc = (srcImg && srcImg.naturalWidth > srcImg.naturalHeight)
+                ? rotateImage90ForPortrait4R(srcImg)
+                : targetSrc;
+
+            syncPrintOrientation(false); // Always 4in x 6in Portrait for 4R paper feed
+            printImg.src = finalPrintSrc;
+
+            if (printArea) {
+                printArea.querySelectorAll('.print-extra-copy').forEach(el => el.remove());
+                for (let i = 1; i < copies; i++) {
+                    const clone = document.createElement('img');
+                    clone.src = finalPrintSrc;
+                    clone.className = 'print-img print-extra-copy';
+                    printArea.appendChild(clone);
+                }
             }
+            setTimeout(() => window.print(), 80);
         };
 
         // Native Windows App Printer Picker Initialization
@@ -6831,6 +7371,8 @@
             if (!group || !select) return;
 
             group.classList.remove('hidden');
+            const browserHint = document.getElementById('browser-print-hint');
+            if (browserHint) browserHint.classList.add('hidden');
             const loadPrinters = async () => {
                 try {
                     const printers = await window.pywebview.api.get_printers();

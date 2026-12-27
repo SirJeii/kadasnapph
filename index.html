@@ -6617,131 +6617,164 @@
             btnDownload.dataset.src = finalData;
             btnDownload.dataset.filename = filename;
 
-            // Show Result screen immediately so user is never stuck waiting on network
-            setupQR(null);
+            // 1. Assign a 6-digit code & show QR IMMEDIATELY so guests can scan right away!
+            const code = Math.floor(100000 + Math.random() * 900000).toString();
+            const hasRecordedFrames = shotGifFrames.some(arr => arr && arr.length > 0);
+
+            setupQR(code);
             saveSessionRecord({
                 id: sessionId,
-                code: 'PENDING',
+                code: code,
                 timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
                 imageUrl: finalData,
                 templateName: currentTemplate.name
             });
 
+            const cloudSyncEl = document.getElementById('cloud-sync-status');
+            if (cloudSyncEl) {
+                cloudSyncEl.className = "mb-4 p-3 bg-secondary bg-opacity-25 rounded border border-secondary text-start";
+                cloudSyncEl.innerHTML = `<span class="spinner-border spinner-border-sm text-warning me-2" role="status"></span> QR ready! Preparing your downloads in background...`;
+            }
+
             SoundFX.chime();
             switchView('result');
             if (callback) callback();
 
-            // Run Auto-Save, GIF Encoding & Cloud Sync asynchronously in the background
-            const blob = await new Promise(resolve => {
-                canvas.toBlob(b => resolve(b), 'image/jpeg', 0.92);
-            });
-            if (!blob || genId !== currentResultGenId) return;
-
-            let gifFilename = `photobooth-${timestamp}.mp4`;
-            currentSessionGifBlob = null;
-            currentSessionGifCloudUrl = null;
-            const hasRecordedFrames = shotGifFrames.some(arr => arr && arr.length > 0);
-            if (hasRecordedFrames) {
+            // 2. Register placeholder doc in Firestore IMMEDIATELY so early QR scans show live waiting screen
+            const cloudEnabled = !!(TELEGRAM_BOT_TOKEN && !TELEGRAM_BOT_TOKEN.includes("YOUR_TELEGRAM_BOT_TOKEN") && TELEGRAM_CHAT_ID);
+            if (cloudEnabled) {
                 try {
-                    currentSessionGifBlob = await buildTemplateGif(currentTemplate);
-                    if (genId !== currentResultGenId) return;
-                    if (currentSessionGifBlob) {
-                        gifFilename = `photobooth-${timestamp}.${currentSessionVideoMeta.ext || 'mp4'}`;
-                        if (currentSessionGifUrl) URL.revokeObjectURL(currentSessionGifUrl);
-                        currentSessionGifUrl = URL.createObjectURL(currentSessionGifBlob);
-                        const btnGif = document.getElementById('btn-save-gif');
-                        if (btnGif) {
-                            btnGif.dataset.src = currentSessionGifUrl;
-                            btnGif.dataset.filename = gifFilename;
-                            btnGif.innerHTML = `<i data-lucide="film" style="width: 20px; height: 20px;"></i> Save Live Video (${(currentSessionVideoMeta.ext || 'mp4').toUpperCase()})`;
-                            btnGif.classList.remove('hidden');
-                            lucide.createIcons();
-                        }
-                    }
+                    await setDoc(doc(db, "photos", code), {
+                        code: code,
+                        status: 'processing',
+                        hasVideoPending: hasRecordedFrames,
+                        accountId: config.accountId || 'anonymous',
+                        createdAt: serverTimestamp()
+                    }, { merge: true });
                 } catch (err) {
-                    console.warn('Template Video encoding failed:', err);
+                    console.warn("Placeholder doc write failed:", err);
                 }
             }
 
             if (genId !== currentResultGenId) return;
 
-            // Auto Save to Folders
-            if (saveDirectoryHandle1 || saveDirectoryHandle2) {
-                try {
-                    let savedCount = 0;
-                    if (saveDirectoryHandle1) {
-                        await saveToFolder(saveDirectoryHandle1, blob, filename);
-                        if (currentSessionGifBlob) await saveToFolder(saveDirectoryHandle1, currentSessionGifBlob, gifFilename);
-                        savedCount++;
-                    }
-                    if (saveDirectoryHandle2) {
-                        await saveToFolder(saveDirectoryHandle2, blob, filename);
-                        if (currentSessionGifBlob) await saveToFolder(saveDirectoryHandle2, currentSessionGifBlob, gifFilename);
-                        savedCount++;
-                    }
-                    if (savedCount > 0) {
-                        const toast = document.getElementById('auto-save-toast');
-                        toast.querySelector('div').innerText = `Auto-saved photo${currentSessionGifBlob ? ' & video' : ''} to ${savedCount} folder(s)!`;
-                        toast.classList.remove('hidden');
-                        setTimeout(() => toast.classList.add('hidden'), 5000);
-                    }
-                } catch (err) { console.error("Auto-save failed", err); }
-            }
+            const blob = await new Promise(resolve => {
+                canvas.toBlob(b => resolve(b), 'image/jpeg', 0.92);
+            });
+            if (!blob || genId !== currentResultGenId) return;
 
-            // Cloud Upload & 6-Digit Code
-            let code = null;
-            const cloudSyncEl = document.getElementById('cloud-sync-status');
-            if (cloudSyncEl) {
-                cloudSyncEl.className = "mb-4 p-3 bg-secondary bg-opacity-25 rounded border border-secondary text-start";
-                cloudSyncEl.innerHTML = `<span class="spinner-border spinner-border-sm text-warning me-2" role="status"></span> Preparing your downloads...`;
-            }
+            const compactImageData = createCompactPhotoDataUrl(canvas, 720000);
 
-            if (TELEGRAM_BOT_TOKEN && !TELEGRAM_BOT_TOKEN.includes("YOUR_TELEGRAM_BOT_TOKEN") && TELEGRAM_CHAT_ID) {
+            // 3A. Run PHOTO local save + cloud upload IMMEDIATELY (arrives in ~1-2s!)
+            const photoTask = (async () => {
+                // Local auto-save photo
+                if (saveDirectoryHandle1 || saveDirectoryHandle2) {
+                    try {
+                        let savedCount = 0;
+                        if (saveDirectoryHandle1) { await saveToFolder(saveDirectoryHandle1, blob, filename); savedCount++; }
+                        if (saveDirectoryHandle2) { await saveToFolder(saveDirectoryHandle2, blob, filename); savedCount++; }
+                        if (savedCount > 0) {
+                            const toast = document.getElementById('auto-save-toast');
+                            toast.querySelector('div').innerText = `Auto-saved photo to ${savedCount} folder(s)!`;
+                            toast.classList.remove('hidden');
+                            setTimeout(() => toast.classList.add('hidden'), 5000);
+                        }
+                    } catch (err) { console.error("Auto-save photo failed", err); }
+                }
+
+                if (!cloudEnabled) return false;
                 try {
-                    code = await generateUniqueCode();
-                    if (genId !== currentResultGenId) return;
-                    if (cloudSyncEl) cloudSyncEl.innerHTML = `<span class="spinner-border spinner-border-sm text-warning me-2" role="status"></span> Preparing your downloads${currentSessionGifBlob ? ' (Photo & Video)' : ''}...`;
+                    // Push compact photo immediately to Firestore so guests waiting on download.html see it in <1s!
+                    if (compactImageData && compactImageData.length <= 750000) {
+                        await setDoc(doc(db, "photos", code), {
+                            imageData: compactImageData,
+                            status: hasRecordedFrames ? 'photo_ready' : 'ready'
+                        }, { merge: true });
+                    }
 
                     const cloudUrl = await uploadToTelegram(blob, filename, code);
-                    if (genId !== currentResultGenId) return;
-
-                    let gifCloudUrl = currentSessionGifCloudUrl;
-                    if (currentSessionGifBlob && !gifCloudUrl) {
-                        try {
-                            gifCloudUrl = await uploadGifToTelegram(currentSessionGifBlob, gifFilename, code);
-                            currentSessionGifCloudUrl = gifCloudUrl;
-                        } catch (gifErr) {
-                            console.warn("Video download prep failed (photo still ready):", gifErr);
-                        }
+                    if (genId !== currentResultGenId) return false;
+                    if (cloudUrl) {
+                        await setDoc(doc(db, "photos", code), {
+                            imageUrl: cloudUrl,
+                            status: hasRecordedFrames ? 'photo_ready' : 'ready'
+                        }, { merge: true });
                     }
 
-                    if (genId !== currentResultGenId) return;
-                    if (cloudUrl) {
-                        const compactImageData = createCompactPhotoDataUrl(canvas, 720000);
-                        const docPayload = {
-                            imageUrl: cloudUrl,
-                            code: code,
-                            accountId: config.accountId || 'anonymous',
-                            createdAt: serverTimestamp()
-                        };
-                        if (compactImageData && compactImageData.length <= 750000) {
-                            docPayload.imageData = compactImageData;
+                    if (genId === currentResultGenId && cloudSyncEl) {
+                        if (hasRecordedFrames) {
+                            cloudSyncEl.className = "mb-4 p-3 bg-info bg-opacity-10 border border-info rounded text-info text-start small fw-semibold d-flex align-items-center gap-2";
+                            cloudSyncEl.innerHTML = `<span class="spinner-border spinner-border-sm text-warning" role="status"></span> Photo ready on QR! Preparing HD Boomerang Video...`;
+                        } else {
+                            cloudSyncEl.className = "mb-4 p-3 bg-success bg-opacity-10 border border-success rounded text-success text-start fw-bold d-flex align-items-center gap-2";
+                            cloudSyncEl.innerHTML = `<i data-lucide="check-circle" style="width: 20px; height: 20px;"></i> Downloads Ready!`;
+                            lucide.createIcons();
                         }
-                        if (gifCloudUrl) docPayload.gifUrl = gifCloudUrl;
+                    }
+                    return true;
+                } catch (err) {
+                    console.error("Photo cloud prep failed:", err);
+                    return false;
+                }
+            })();
 
-                        let hasDirectGif = false;
-                        if (currentSessionGifBlob) {
+            // 3B. Run 5x Boomerang HD VIDEO recording + upload IN PARALLEL!
+            const videoTask = (async () => {
+                if (!hasRecordedFrames) return false;
+                currentSessionGifBlob = null;
+                currentSessionGifCloudUrl = null;
+                let gifFilename = `photobooth-${timestamp}.mp4`;
+
+                try {
+                    currentSessionGifBlob = await buildTemplateGif(currentTemplate);
+                    if (genId !== currentResultGenId || !currentSessionGifBlob) return false;
+
+                    gifFilename = `photobooth-${timestamp}.${currentSessionVideoMeta.ext || 'mp4'}`;
+                    if (currentSessionGifUrl) URL.revokeObjectURL(currentSessionGifUrl);
+                    currentSessionGifUrl = URL.createObjectURL(currentSessionGifBlob);
+                    const btnGif = document.getElementById('btn-save-gif');
+                    if (btnGif) {
+                        btnGif.dataset.src = currentSessionGifUrl;
+                        btnGif.dataset.filename = gifFilename;
+                        btnGif.innerHTML = `<i data-lucide="film" style="width: 20px; height: 20px;"></i> Save Live Video (${(currentSessionVideoMeta.ext || 'mp4').toUpperCase()})`;
+                        btnGif.classList.remove('hidden');
+                        lucide.createIcons();
+                    }
+
+                    // Local auto-save video
+                    if (saveDirectoryHandle1) {
+                        await saveToFolder(saveDirectoryHandle1, currentSessionGifBlob, gifFilename).catch(() => {});
+                    }
+                    if (saveDirectoryHandle2) {
+                        await saveToFolder(saveDirectoryHandle2, currentSessionGifBlob, gifFilename).catch(() => {});
+                    }
+
+                    if (!cloudEnabled) return true;
+
+                    // Upload backup URL + lossless chunks in parallel
+                    const videoPatch = {
+                        hasVideoPending: false,
+                        status: 'ready',
+                        videoMimeType: currentSessionVideoMeta.mimeType,
+                        videoExt: currentSessionVideoMeta.ext
+                    };
+
+                    const [gifCloudUrl, chunkTotal] = await Promise.all([
+                        uploadGifToTelegram(currentSessionGifBlob, gifFilename, code).catch(err => {
+                            console.warn("Video backup upload skipped:", err);
+                            return null;
+                        }),
+                        (async () => {
                             try {
                                 const videoDataUrl = await blobToDataUrl(currentSessionGifBlob);
-                                // Split HD MP4/WebM video into 700KB lossless chunks so quality is 100% preserved
                                 const CHUNK_SIZE = 700000;
-                                const maxChunks = 12; // up to ~8.4MB base64 (~6.3MB HD Boomerang MP4)
+                                const maxChunks = 12;
                                 const totalChunks = Math.ceil(videoDataUrl.length / CHUNK_SIZE);
                                 if (videoDataUrl && totalChunks <= maxChunks) {
-                                    const chunkWrites = [];
+                                    const writes = [];
                                     for (let c = 0; c < totalChunks; c++) {
                                         const slice = videoDataUrl.slice(c * CHUNK_SIZE, (c + 1) * CHUNK_SIZE);
-                                        chunkWrites.push(
+                                        writes.push(
                                             setDoc(doc(db, "photos", `${code}_gif_${c}`), {
                                                 chunk: slice,
                                                 index: c,
@@ -6751,46 +6784,50 @@
                                             })
                                         );
                                     }
-                                    await Promise.all(chunkWrites);
-                                    docPayload.gifChunks = totalChunks;
-                                    docPayload.hasGifDoc = true;
-                                    docPayload.videoMimeType = currentSessionVideoMeta.mimeType;
-                                    docPayload.videoExt = currentSessionVideoMeta.ext;
-                                    hasDirectGif = true;
+                                    await Promise.all(writes);
+                                    return totalChunks;
                                 }
-                            } catch (gifDocErr) {
-                                console.warn("Direct HD video chunk save skipped:", gifDocErr);
+                            } catch (chunkErr) {
+                                console.warn("Direct HD video chunk save skipped:", chunkErr);
                             }
-                        }
+                            return 0;
+                        })()
+                    ]);
 
-                        await setDoc(doc(db, "photos", code), docPayload);
-
-                        if (genId !== currentResultGenId) return;
-                        if (cloudSyncEl) {
-                            cloudSyncEl.className = "mb-4 p-3 bg-success bg-opacity-10 border border-success rounded text-success text-start fw-bold d-flex align-items-center gap-2";
-                            cloudSyncEl.innerHTML = `<i data-lucide="check-circle" style="width: 20px; height: 20px;"></i> Downloads Ready${(gifCloudUrl || hasDirectGif) ? ' (Photo + HD Video)' : ''}!`;
-                        }
+                    if (genId !== currentResultGenId) return false;
+                    if (gifCloudUrl) {
+                        currentSessionGifCloudUrl = gifCloudUrl;
+                        videoPatch.gifUrl = gifCloudUrl;
                     }
+                    if (chunkTotal > 0) {
+                        videoPatch.gifChunks = chunkTotal;
+                        videoPatch.hasGifDoc = true;
+                    }
+
+                    await setDoc(doc(db, "photos", code), videoPatch, { merge: true });
+                    return !!(gifCloudUrl || chunkTotal > 0);
                 } catch (err) {
-                    console.error("Download preparation failed", err);
-                    if (genId !== currentResultGenId) return;
-                    if (cloudSyncEl) {
-                        cloudSyncEl.className = "mb-4 p-3 bg-danger bg-opacity-10 border border-danger rounded text-danger text-start";
-                        cloudSyncEl.innerHTML = `<div class="fw-bold mb-1"><i data-lucide="alert-triangle" class="me-1"></i> Download Preparation Failed</div><div class="small">${err.message}</div>`;
+                    console.warn("Template Video task failed:", err);
+                    if (cloudEnabled) {
+                        await setDoc(doc(db, "photos", code), { hasVideoPending: false, status: 'ready' }, { merge: true }).catch(() => {});
                     }
-                    code = null;
+                    return false;
                 }
-            }
+            })();
 
+            const [photoOk, videoOk] = await Promise.all([photoTask, videoTask]);
             if (genId !== currentResultGenId) return;
-            setupQR(code);
-            saveSessionRecord({
-                id: sessionId,
-                code: code || 'OFFLINE',
-                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                imageUrl: finalData,
-                templateName: currentTemplate.name
-            });
+
+            if (cloudEnabled && cloudSyncEl) {
+                if (photoOk) {
+                    cloudSyncEl.className = "mb-4 p-3 bg-success bg-opacity-10 border border-success rounded text-success text-start fw-bold d-flex align-items-center gap-2";
+                    cloudSyncEl.innerHTML = `<i data-lucide="check-circle" style="width: 20px; height: 20px;"></i> Downloads Ready${videoOk ? ' (Photo + HD Video)' : ''}!`;
+                } else {
+                    cloudSyncEl.className = "mb-4 p-3 bg-danger bg-opacity-10 border border-danger rounded text-danger text-start";
+                    cloudSyncEl.innerHTML = `<div class="fw-bold mb-1"><i data-lucide="alert-triangle" class="me-1"></i> Download Preparation Failed</div><div class="small">Please check your internet connection.</div>`;
+                }
+                lucide.createIcons();
+            }
         }
 
         // QR Code Setup

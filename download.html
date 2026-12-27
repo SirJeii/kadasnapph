@@ -218,7 +218,8 @@
         <!-- LOADING SECTION -->
         <div id="loading-section" class="py-5 hidden">
             <div class="spinner-border text-warning mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
-            <h5 class="fw-semibold text-white animate-pulse">Retrieving your photo...</h5>
+            <h5 id="loading-title" class="fw-semibold text-white animate-pulse">Retrieving your photo...</h5>
+            <p id="loading-subtitle" class="text-white-50 small mt-2 mb-0 hidden">Hang tight! Your photo &amp; video will appear here automatically once ready.</p>
         </div>
 
         <!-- RESULT SECTION -->
@@ -271,7 +272,7 @@
     <!-- Firebase Script Integrations -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-        import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
         // Firebase Configuration (Intact)
         const firebaseConfig = {
@@ -323,8 +324,13 @@
         let activeGifIsVideo = false;
         let activeVideoExt = 'mp4';
         let activeVideoMime = 'video/mp4';
+        const loadingTitle = document.getElementById('loading-title');
+        const loadingSubtitle = document.getElementById('loading-subtitle');
         let activeVideoLoading = false;
+        let activeVideoLoadedForToken = false;
+        let activePhotoLoadedForToken = false;
         let activeSearchToken = 0;
+        let activeDocUnsubscribe = null;
 
         function dataUrlToBlob(dataUrl) {
             const parts = dataUrl.split(',');
@@ -426,70 +432,147 @@
             }
         };
 
-        async function triggerSearch(code) {
+        function stopActiveDocListener() {
+            if (activeDocUnsubscribe) {
+                activeDocUnsubscribe();
+                activeDocUnsubscribe = null;
+            }
+        }
+
+        async function loadSecondMediaInBackground(code, data, token) {
+            if (activeVideoLoadedForToken) return;
+            const hasChunkedMedia = !!(data.gifChunks && data.gifChunks > 0) || !!data.hasGifDoc;
+            if (!hasChunkedMedia && !data.gifUrl) return;
+
+            activeVideoLoadedForToken = true;
+            try {
+                let directDataUrl = null;
+                if (data.gifChunks && data.gifChunks > 0) {
+                    const chunkSnaps = await Promise.all(
+                        Array.from({ length: data.gifChunks }, (_, idx) =>
+                            getDoc(doc(db, "photos", `${code}_gif_${idx}`))
+                        )
+                    );
+                    if (token !== activeSearchToken) return;
+                    if (chunkSnaps.every(s => s.exists() && s.data().chunk)) {
+                        directDataUrl = chunkSnaps.map(s => s.data().chunk).join('');
+                    }
+                } else if (data.hasGifDoc) {
+                    const legacySnap = await getDoc(doc(db, "photos", `${code}_gif`)).catch(() => null);
+                    if (token !== activeSearchToken) return;
+                    if (legacySnap && legacySnap.exists() && legacySnap.data().gifData) {
+                        directDataUrl = legacySnap.data().gifData;
+                    }
+                }
+
+                if (token !== activeSearchToken) return;
+                activeVideoLoading = false;
+                btnDownloadGif.disabled = false;
+
+                if (directDataUrl) {
+                    activeGifBlob = dataUrlToBlob(directDataUrl);
+                    const detectedMime = activeGifBlob.type || activeVideoMime;
+                    activeVideoMime = detectedMime;
+                    activeGifIsVideo = detectedMime.startsWith('video/');
+                    activeVideoExt = detectedMime.includes('webm') ? 'webm' : (activeGifIsVideo ? 'mp4' : 'gif');
+                    activeGifFile = new File([activeGifBlob], `kadasnap-${code}.${activeVideoExt}`, { type: activeVideoMime });
+
+                    if (activeGifIsVideo) {
+                        activeGifObjectUrl = URL.createObjectURL(activeGifBlob);
+                        gifPreview.removeAttribute('src');
+                        gifVideoPreview.src = activeGifObjectUrl;
+                        gifVideoPreview.load();
+                    } else {
+                        activeGifObjectUrl = directDataUrl;
+                        gifVideoPreview.removeAttribute('src');
+                        gifPreview.src = directDataUrl;
+                    }
+                } else if (data.gifUrl) {
+                    activeGifUrl = data.gifUrl;
+                    activeGifIsVideo = isVideoMediaUrl(activeGifUrl);
+                    if (activeGifIsVideo) {
+                        gifPreview.removeAttribute('src');
+                        gifVideoPreview.src = activeGifUrl;
+                        gifVideoPreview.load();
+                    } else {
+                        gifVideoPreview.removeAttribute('src');
+                        gifPreview.src = activeGifUrl;
+                    }
+                }
+
+                if (tabVideoLabel) tabVideoLabel.textContent = activeGifIsVideo ? 'Live Video' : 'Animated GIF';
+                if (btnVideoDlLabel) btnVideoDlLabel.textContent = activeGifIsVideo
+                    ? `Download Live Video (${activeVideoExt.toUpperCase()})`
+                    : 'Download Animated GIF';
+
+                if (tabGif.classList.contains('active')) {
+                    setActiveMediaTab('gif');
+                }
+            } catch (chunkErr) {
+                console.warn("Background HD video load failed:", chunkErr);
+                if (token !== activeSearchToken) return;
+                activeVideoLoading = false;
+                btnDownloadGif.disabled = false;
+                if (btnVideoDlLabel) btnVideoDlLabel.textContent = activeGifIsVideo
+                    ? `Download Live Video (${activeVideoExt.toUpperCase()})`
+                    : 'Download Animated GIF';
+            }
+        }
+
+        function triggerSearch(code) {
+            stopActiveDocListener();
             const token = ++activeSearchToken;
+            activePhotoLoadedForToken = false;
+            activeVideoLoadedForToken = false;
+            revokeMediaObjectUrls();
+            hideDownloadFeedback();
             hideError();
+
+            if (loadingTitle) loadingTitle.textContent = "Retrieving your photo...";
+            if (loadingSubtitle) loadingSubtitle.classList.add('hidden');
             showLoading();
 
-            try {
-                const docSnap = await getDoc(doc(db, "photos", code));
+            // Subscribe in real-time so guests who scan the QR immediately see their Photo & Video appear automatically!
+            const docRef = doc(db, "photos", code);
+            activeDocUnsubscribe = onSnapshot(docRef, (docSnap) => {
                 if (token !== activeSearchToken) return;
 
-                if (docSnap.exists()) {
-                    revokeMediaObjectUrls();
-                    hideDownloadFeedback();
+                if (!docSnap.exists()) {
+                    stopActiveDocListener();
+                    hideLoading();
+                    showError("Photo code not found. It might have expired or been entered incorrectly.");
+                    searchSection.classList.remove('hidden');
+                    return;
+                }
 
-                    const data = docSnap.data();
-                    activeImageUrl = data.imageUrl || null;
-                    activeGifUrl = data.gifUrl || null;
-                    activeVideoMime = data.videoMimeType || (isVideoMediaUrl(activeGifUrl) ? 'video/mp4' : 'image/gif');
-                    activeVideoExt = data.videoExt || (activeVideoMime.includes('webm') ? 'webm' : (activeVideoMime.includes('mp4') ? 'mp4' : 'gif'));
-                    activeGifIsVideo = activeVideoMime.startsWith('video/') || isVideoMediaUrl(activeGifUrl);
+                const data = docSnap.data();
+                const hasPhotoNow = !!(data.imageData || data.imageUrl);
 
-                    // Pre-build local Photo Blob & File immediately for instant 1-tap download
+                // 1. Code exists, still uploading photo from booth — keep guest on live waiting screen!
+                if (!hasPhotoNow) {
+                    if (loadingTitle) loadingTitle.textContent = `Code ${code} Found — Preparing Your Photo...`;
+                    if (loadingSubtitle) {
+                        loadingSubtitle.textContent = "Hang tight! Your photo & HD video will appear here automatically in a few seconds — no need to refresh.";
+                        loadingSubtitle.classList.remove('hidden');
+                    }
+                    showLoading();
+                    return;
+                }
+
+                // 2. Photo is ready — display immediately!
+                activeImageUrl = data.imageUrl || activeImageUrl;
+                activeGifUrl = data.gifUrl || activeGifUrl;
+                activeVideoMime = data.videoMimeType || (isVideoMediaUrl(activeGifUrl) ? 'video/mp4' : 'image/gif');
+                activeVideoExt = data.videoExt || (activeVideoMime.includes('webm') ? 'webm' : (activeVideoMime.includes('mp4') ? 'mp4' : 'gif'));
+                activeGifIsVideo = activeVideoMime.startsWith('video/') || isVideoMediaUrl(activeGifUrl) || !!data.hasVideoPending;
+
+                if (!activePhotoLoadedForToken) {
+                    activePhotoLoadedForToken = true;
                     if (data.imageData) {
                         activePhotoBlob = dataUrlToBlob(data.imageData);
                         activePhotoFile = new File([activePhotoBlob], `kadasnap-${code}.jpg`, { type: 'image/jpeg' });
                         activePhotoObjectUrl = data.imageData;
                     }
-
-                    const hasChunkedMedia = !!(data.gifChunks && data.gifChunks > 0) || !!data.hasGifDoc;
-                    const hasAnySecondMedia = hasChunkedMedia || !!activeGifUrl;
-
-                    if (tabVideoLabel) tabVideoLabel.textContent = activeGifIsVideo ? 'Live Video' : 'Animated GIF';
-
-                    if (hasAnySecondMedia) {
-                        mediaTabs.classList.remove('hidden');
-                        btnDownloadGif.classList.remove('hidden');
-                        if (hasChunkedMedia) {
-                            activeVideoLoading = true;
-                            btnDownloadGif.disabled = true;
-                            if (btnVideoDlLabel) btnVideoDlLabel.textContent = `Loading HD ${activeGifIsVideo ? 'Video' : 'GIF'}...`;
-                        } else {
-                            activeVideoLoading = false;
-                            btnDownloadGif.disabled = false;
-                            if (btnVideoDlLabel) btnVideoDlLabel.textContent = activeGifIsVideo
-                                ? `Download Live Video (${activeVideoExt.toUpperCase()})`
-                                : 'Download Animated GIF';
-                            if (activeGifIsVideo) {
-                                gifPreview.removeAttribute('src');
-                                gifVideoPreview.src = activeGifUrl;
-                                gifVideoPreview.load();
-                            } else {
-                                gifVideoPreview.removeAttribute('src');
-                                gifPreview.src = activeGifUrl;
-                            }
-                        }
-                    } else {
-                        mediaTabs.classList.add('hidden');
-                        btnDownloadGif.classList.add('hidden');
-                        gifPreview.removeAttribute('src');
-                        gifVideoPreview.removeAttribute('src');
-                    }
-
-                    setActiveMediaTab('photo');
-
-                    // Display Photo IMMEDIATELY without waiting for video chunks!
                     photoPreview.src = activePhotoObjectUrl || activeImageUrl;
                     photoPreview.onload = () => {
                         hideLoading();
@@ -500,98 +583,49 @@
                         showError("Failed to display the image.");
                         showResult();
                     };
+                    setActiveMediaTab('photo');
+                }
 
-                    // Load HD Video / GIF chunks in the background so Photo is instant!
-                    if (hasChunkedMedia) {
-                        (async () => {
-                            try {
-                                let directDataUrl = null;
-                                if (data.gifChunks && data.gifChunks > 0) {
-                                    const chunkSnaps = await Promise.all(
-                                        Array.from({ length: data.gifChunks }, (_, idx) =>
-                                            getDoc(doc(db, "photos", `${code}_gif_${idx}`))
-                                        )
-                                    );
-                                    if (token !== activeSearchToken) return;
-                                    if (chunkSnaps.every(s => s.exists() && s.data().chunk)) {
-                                        directDataUrl = chunkSnaps.map(s => s.data().chunk).join('');
-                                    }
-                                } else if (data.hasGifDoc) {
-                                    const legacySnap = await getDoc(doc(db, "photos", `${code}_gif`)).catch(() => null);
-                                    if (token !== activeSearchToken) return;
-                                    if (legacySnap && legacySnap.exists() && legacySnap.data().gifData) {
-                                        directDataUrl = legacySnap.data().gifData;
-                                    }
-                                }
+                // 3. Handle Live Video / GIF (either still encoding at booth, or ready to download!)
+                const hasChunkedMedia = !!(data.gifChunks && data.gifChunks > 0) || !!data.hasGifDoc;
+                const videoReadyNow = hasChunkedMedia || !!data.gifUrl;
+                const videoPendingNow = !!data.hasVideoPending && !videoReadyNow;
 
-                                if (token !== activeSearchToken) return;
-                                activeVideoLoading = false;
-                                btnDownloadGif.disabled = false;
+                if (tabVideoLabel) tabVideoLabel.textContent = activeGifIsVideo ? 'Live Video' : 'Animated GIF';
 
-                                if (directDataUrl) {
-                                    activeGifBlob = dataUrlToBlob(directDataUrl);
-                                    const detectedMime = activeGifBlob.type || activeVideoMime;
-                                    activeVideoMime = detectedMime;
-                                    activeGifIsVideo = detectedMime.startsWith('video/');
-                                    activeVideoExt = detectedMime.includes('webm') ? 'webm' : (activeGifIsVideo ? 'mp4' : 'gif');
-                                    activeGifFile = new File([activeGifBlob], `kadasnap-${code}.${activeVideoExt}`, { type: activeVideoMime });
-
-                                    if (activeGifIsVideo) {
-                                        activeGifObjectUrl = URL.createObjectURL(activeGifBlob);
-                                        gifPreview.removeAttribute('src');
-                                        gifVideoPreview.src = activeGifObjectUrl;
-                                        gifVideoPreview.load();
-                                    } else {
-                                        activeGifObjectUrl = directDataUrl;
-                                        gifVideoPreview.removeAttribute('src');
-                                        gifPreview.src = directDataUrl;
-                                    }
-                                } else if (activeGifUrl) {
-                                    activeGifIsVideo = isVideoMediaUrl(activeGifUrl);
-                                    if (activeGifIsVideo) {
-                                        gifPreview.removeAttribute('src');
-                                        gifVideoPreview.src = activeGifUrl;
-                                        gifVideoPreview.load();
-                                    } else {
-                                        gifVideoPreview.removeAttribute('src');
-                                        gifPreview.src = activeGifUrl;
-                                    }
-                                }
-
-                                if (tabVideoLabel) tabVideoLabel.textContent = activeGifIsVideo ? 'Live Video' : 'Animated GIF';
-                                if (btnVideoDlLabel) btnVideoDlLabel.textContent = activeGifIsVideo
-                                    ? `Download Live Video (${activeVideoExt.toUpperCase()})`
-                                    : 'Download Animated GIF';
-
-                                // Refresh active tab if user already switched to Live Video while loading
-                                if (tabGif.classList.contains('active')) {
-                                    setActiveMediaTab('gif');
-                                }
-                            } catch (chunkErr) {
-                                console.warn("Background HD video load failed:", chunkErr);
-                                if (token !== activeSearchToken) return;
-                                activeVideoLoading = false;
-                                btnDownloadGif.disabled = false;
-                                if (activeGifUrl) {
-                                    activeGifIsVideo = isVideoMediaUrl(activeGifUrl);
-                                    if (activeGifIsVideo) gifVideoPreview.src = activeGifUrl;
-                                    else gifPreview.src = activeGifUrl;
-                                }
-                                if (btnVideoDlLabel) btnVideoDlLabel.textContent = activeGifIsVideo
-                                    ? `Download Live Video (${activeVideoExt.toUpperCase()})`
-                                    : 'Download Animated GIF';
-                            }
-                        })();
+                if (videoPendingNow) {
+                    activeVideoLoading = true;
+                    mediaTabs.classList.remove('hidden');
+                    btnDownloadGif.classList.remove('hidden');
+                    btnDownloadGif.disabled = true;
+                    if (btnVideoDlLabel) btnVideoDlLabel.textContent = "Preparing HD Video...";
+                    if (tabGif.classList.contains('active')) setActiveMediaTab('gif');
+                } else if (videoReadyNow) {
+                    mediaTabs.classList.remove('hidden');
+                    btnDownloadGif.classList.remove('hidden');
+                    if (!activeVideoLoadedForToken) {
+                        activeVideoLoading = true;
+                        btnDownloadGif.disabled = true;
+                        if (btnVideoDlLabel) btnVideoDlLabel.textContent = `Loading HD ${activeGifIsVideo ? 'Video' : 'GIF'}...`;
+                        loadSecondMediaInBackground(code, data, token);
                     }
                 } else {
-                    hideLoading();
-                    showError("Photo code not found. It might have expired or been entered incorrectly.");
+                    activeVideoLoading = false;
+                    mediaTabs.classList.add('hidden');
+                    btnDownloadGif.classList.add('hidden');
                 }
-            } catch (err) {
-                console.error("Firestore lookup error", err);
+
+                // Stop listening once both photo and video (if any) are completely finished
+                if (data.status === 'ready' || (!data.hasVideoPending && hasPhotoNow && (videoReadyNow || !data.status))) {
+                    stopActiveDocListener();
+                }
+            }, (err) => {
+                console.error("Firestore realtime lookup error", err);
+                stopActiveDocListener();
                 hideLoading();
                 showError("A connection error occurred. Please check your internet connection.");
-            }
+                searchSection.classList.remove('hidden');
+            });
         }
 
         // Fast In-Page Save / Download (NO new tab! Uses pre-built File for instant iOS Share-to-Photos or direct Blob download)
@@ -660,6 +694,7 @@
 
         // Back button
         btnBack.onclick = () => {
+            stopActiveDocListener();
             revokeMediaObjectUrls();
             hideDownloadFeedback();
             activeImageUrl = null;
